@@ -1,11 +1,13 @@
 // Bump CACHE_VERSION whenever you change any cached file so players get the update.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v1.1";
 const CACHE_NAME = "slope2-" + CACHE_VERSION;
 
 // The game itself (index.html) has all its data inlined, so this is everything needed offline.
 const ASSETS = [
   "./",
   "./index.html",
+  "./slope.html",
+  "./gti.html",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
