@@ -147,7 +147,7 @@
             <div class="flex items-center gap-2 pointer-events-auto mb-1">
                 <button onclick="UI.toggleMenu('achievements')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest transition flex items-center gap-1.5">
                     <span>ACHIEVEMENTS</span>
-                    <span id="hud-ach-count" class="bg-white text-black px-1.5 rounded-full text-[10px] font-extrabold">0/10</span>
+                    <span id="hud-ach-count" class="bg-white text-black px-1.5 rounded-full text-[10px] font-extrabold">0/12</span>
                 </button>
                 <button onclick="UI.toggleMenu('settings')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest" title="Settings">⚙</button>
                 <button onclick="UI.toggleMenu('pause')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest">ESC</button>
@@ -191,7 +191,8 @@
         <div class="absolute bottom-5 right-5 flex flex-col items-end gap-2">
             <div class="glass hidden md:block rounded-2xl px-4 py-3 text-[11px] text-white/85 leading-relaxed text-right">
                 <div><b class="text-amber-200">WASD</b> Move / Drive</div>
-                <div><b class="text-cyan-200">F</b> Break in / Rob / Exit / Vehicle</div>
+                <div><b class="text-cyan-200">F</b> Enter / Exit / Shop / Break in</div>
+                <div><b class="text-rose-200">G</b> Hold to rob a register</div>
                 <div><b class="text-pink-200">H</b> Horn</div>
                 <div><b class="text-emerald-200">SPACE</b> Jump / Drift</div>
                 <div><b class="text-rose-200">LMB / E</b> Swing Bat</div>
@@ -203,6 +204,9 @@
         <!-- Context prompt -->
         <div id="interact-prompt" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-14 glass rounded-full px-5 py-2 text-xs sm:text-sm font-bold text-white tracking-widest shadow-[0_0_30px_rgba(255,61,151,0.35)]">
             PRESS <span class="text-amber-300">[F]</span> TO DRIVE AUTO-RICKSHAW
+        </div>
+        <div id="heist-bar" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-24 w-56">
+            <div class="h-2.5 rounded-full bg-white/20 overflow-hidden"><div id="heist-fill" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg,#ffe27a,#ff3d97);"></div></div>
         </div>
     </div>
 
@@ -245,13 +249,13 @@
                 <button onclick="Game.start()" class="title-btn w-full sm:w-auto px-10 py-3 rounded-full text-2xl text-[#2a0a3a] hover:scale-105 transition cursor-pointer shadow-[0_0_34px_rgba(255,150,80,0.65)]"
                         style="background: linear-gradient(90deg,#ffe27a,#ff9a5a,#ff5fa2);">PLAY NAYA MUMBAI</button>
                 <button onclick="UI.toggleMenu('achievements')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">
-                    ACHIEVEMENTS (<span id="start-ach-count">0/10</span>)
+                    ACHIEVEMENTS (<span id="start-ach-count">0/12</span>)
                 </button>
                 <button onclick="UI.toggleMenu('settings')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">⚙ SETTINGS</button>
             </div>
 
             <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[10px] sm:text-[11px] font-bold tracking-[0.25em] text-white/75">
-                <span>AUTO-RICKSHAWS</span><span>·</span><span>5-STAR POLICE</span><span>·</span><span>OPEN TERRAIN &amp; HIGHWAYS</span><span>·</span><span>DAY &amp; NIGHT CYCLE</span><span>·</span><span>10 ACHIEVEMENTS</span>
+                <span>AUTO-RICKSHAWS</span><span>·</span><span>SHOP ROBBERIES</span><span>·</span><span>5-STAR POLICE</span><span>·</span><span>OPEN TERRAIN &amp; HIGHWAYS</span><span>·</span><span>DAY &amp; NIGHT CYCLE</span><span>·</span><span>12 ACHIEVEMENTS</span>
             </div>
         </div>
     </div>
@@ -831,6 +835,8 @@
             { id: 'stunt_master', title: 'Bollywood Stuntman', desc: 'Launch off a stunt ramp across Naya Mumbai.', reward: 1200, icon: '🔥' },
             { id: 'crorepati', title: 'Lakhpati Hustler', desc: 'Accumulate ₹15,000 in cash.', reward: 2500, icon: '💰' },
             { id: 'mango_hunter', title: 'Alphonso Collector', desc: 'Collect 3 Golden Mangoes hidden in the city.', reward: 1500, icon: '🥭' },
+            { id: 'first_heist', title: 'Pehli Chori', desc: 'Break into a shop and empty the register.', reward: 1000, icon: '💰' },
+            { id: 'crime_wave', title: 'Crime Wave Bhai', desc: 'Rob 5 shops across Naya Mumbai.', reward: 3000, icon: '🦹' },
             { id: 'king_mumbai', title: 'King of Naya Mumbai', desc: 'Complete all 5 Storyline Missions.', reward: 10000, icon: '👑' }
         ];
 
@@ -1536,10 +1542,10 @@ const Terrain = {
         const Settings = {
             KEY: 'gti_settings_v1',
             PRESETS: {
-                low:    { resScale: 0.6,  adaptive: true,  shadows: 'off',    viewDist: 'short',  trees: 0.25, terrain: 257, aa: false, effects: false, halos: false, radarTerrain: false },
-                medium: { resScale: 0.8,  adaptive: true,  shadows: 'low',    viewDist: 'medium', trees: 0.5,  terrain: 385, aa: false, effects: true,  halos: false, radarTerrain: true },
-                high:   { resScale: 1.0,  adaptive: true,  shadows: 'medium', viewDist: 'long',   trees: 1,    terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true },
-                ultra:  { resScale: 1.25, adaptive: false, shadows: 'high',   viewDist: 'max',    trees: 1,    terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true }
+                low:    { resScale: 0.6,  adaptive: true,  shadows: 'off',    viewDist: 'short',  trees: 0.25, npcs: 0.3, terrain: 257, aa: false, effects: false, halos: false, radarTerrain: false },
+                medium: { resScale: 0.8,  adaptive: true,  shadows: 'low',    viewDist: 'medium', trees: 0.5,  npcs: 0.6, terrain: 385, aa: false, effects: true,  halos: false, radarTerrain: true },
+                high:   { resScale: 1.0,  adaptive: true,  shadows: 'medium', viewDist: 'long',   trees: 1,    npcs: 1, terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true },
+                ultra:  { resScale: 1.25, adaptive: false, shadows: 'high',   viewDist: 'max',    trees: 1,    npcs: 1, terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true }
             },
             v: {},
             preset: 'high',
@@ -1613,6 +1619,7 @@ const Terrain = {
                 if (World.sky) World.sky.scale.setScalar(Math.min(1, vd[0] * 0.9 / 2800));
                 // vegetation
                 Terrain.setDensity(v.trees);
+                NPCs.setDensity(v.npcs === undefined ? 1 : v.npcs);
                 // effects
                 const cine = document.getElementById('cine-overlay');
                 if (cine) cine.style.display = v.effects ? '' : 'none';
@@ -1641,6 +1648,507 @@ const Terrain = {
             }
         };
 
+        /* ===================== SHOP ROBBERIES ===================== */
+        const Heist = {
+            D: 3.4,              // shop depth (m)
+            shops: [], particles: [], t: 0, needRelease: false, robbed: 0,
+            cache: {}, S: null,
+
+            LOOT: {
+                'MAMA CHAI TAPRI': [400, 900], 'BOLLYWOOD CINEMA': [1500, 3000], 'SHARMA SWEETS': [700, 1600],
+                'MUMBAI ELECTRONICS': [2500, 5000], 'DESI DHABA': [600, 1400], 'TAJ JEWELLERS': [5000, 9000],
+                'FILM CITY STUDIO': [1800, 3500], 'ROYAL PAAN SHOP': [500, 1100]
+            },
+
+            canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+            memo(key, fn) { return this.cache[key] || (this.cache[key] = fn()); },
+
+            signTex(name, accent) {
+                return this.memo('sign' + name, () => {
+                    const c = this.canvas(512, 96), g = c.getContext('2d');
+                    g.fillStyle = '#120a22'; g.fillRect(0, 0, 512, 96);
+                    g.strokeStyle = accent; g.lineWidth = 7; g.strokeRect(5, 5, 502, 86);
+                    g.fillStyle = '#ffffff'; g.shadowColor = accent; g.shadowBlur = 14;
+                    g.font = 'bold 46px "Bebas Neue", "Chakra Petch", sans-serif';
+                    g.textAlign = 'center'; g.textBaseline = 'middle';
+                    g.fillText(name, 256, 50);
+                    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+                });
+            },
+            shelfTex(accent) {
+                return this.memo('shelf' + accent, () => {
+                    const c = this.canvas(256, 256), g = c.getContext('2d');
+                    g.fillStyle = '#1b1426'; g.fillRect(0, 0, 256, 256);
+                    const pal = [accent, '#ffdd00', '#ff2a85', '#00f3ff', '#ffffff', '#ff9933', '#00ff9d'];
+                    for (let r = 0; r < 5; r++) {
+                        g.fillStyle = '#3a2f4d'; g.fillRect(0, r * 51 + 46, 256, 5);
+                        for (let x = 4; x < 252; x += 22) {
+                            g.fillStyle = pal[(Math.random() * pal.length) | 0];
+                            const h = 18 + Math.random() * 20;
+                            g.fillRect(x, r * 51 + 46 - h, 17, h);
+                        }
+                    }
+                    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+                });
+            },
+            awningTex(accent) {
+                return this.memo('awn' + accent, () => {
+                    const c = this.canvas(256, 64), g = c.getContext('2d');
+                    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f5f1e8' : accent; g.fillRect(i * 32, 0, 32, 64); }
+                    const t = new THREE.CanvasTexture(c); return t;
+                });
+            },
+            initShared() {
+                if (this.S) return;
+                const crack = (() => {
+                    const c = this.canvas(256, 256), g = c.getContext('2d');
+                    g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2;
+                    const ox = 118, oy = 120;
+                    for (let k = 0; k < 16; k++) {
+                        const a = (k / 16) * Math.PI * 2 + Math.random() * 0.3; let x = ox, y = oy;
+                        g.beginPath(); g.moveTo(x, y);
+                        for (let s = 0; s < 6; s++) { const l = 14 + Math.random() * 26; x += Math.cos(a + (Math.random() - 0.5) * 0.5) * l; y += Math.sin(a + (Math.random() - 0.5) * 0.5) * l; g.lineTo(x, y); }
+                        g.stroke();
+                    }
+                    g.lineWidth = 1;
+                    for (let r = 20; r < 110; r += 22) { g.beginPath(); g.arc(ox, oy, r, 0, Math.PI * 2); g.globalAlpha = 0.45; g.stroke(); }
+                    return new THREE.CanvasTexture(c);
+                })();
+                const floorC = this.canvas(128, 128), fg = floorC.getContext('2d');
+                for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { fg.fillStyle = (x + y) % 2 ? '#cfc7bd' : '#b4aca1'; fg.fillRect(x * 32, y * 32, 32, 32); }
+                const floorT = new THREE.CanvasTexture(floorC); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(3, 6);
+                this.S = {
+                    glass: new THREE.MeshStandardMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.26, roughness: 0.05, metalness: 0.7, depthWrite: false }),
+                    cracked: new THREE.MeshStandardMaterial({ map: crack, color: '#d8efff', transparent: true, opacity: 0.95, roughness: 0.2, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide }),
+                    shard: new THREE.MeshStandardMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.8, roughness: 0.1, metalness: 0.6 }),
+                    floor: new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.7 }),
+                    counter: new THREE.MeshStandardMaterial({ color: '#6b4a2f', roughness: 0.6 }),
+                    frame: new THREE.MeshStandardMaterial({ color: '#17121f', roughness: 0.5, metalness: 0.4 }),
+                    skin: new THREE.MeshStandardMaterial({ color: '#c68642', roughness: 0.8 }),
+                    box: new THREE.BoxGeometry(1, 1, 1),
+                    shard_g: new THREE.BoxGeometry(0.16, 0.03, 0.12)
+                };
+            },
+
+            build(scene, colliders, fx, cz, name, accent) {
+                this.initShared();
+                const S = this.S, D = this.D, B = S.box, top = 2.9, y0 = 0.25;
+                const add = (mesh, u, y, s, sx, sy, sz) => {
+                    mesh.position.set(fx - u, y, cz + s); mesh.scale.set(sx, sy, sz);
+                    mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
+                };
+                const wallMat = this.memo('wall' + accent, () => new THREE.MeshStandardMaterial({ color: new THREE.Color(accent).multiplyScalar(0.35), roughness: 0.7 }));
+                // floor
+                const floor = new THREE.Mesh(B, S.floor); add(floor, D / 2, y0 + 0.02, 0, D, 0.04, 8); floor.castShadow = false;
+                // side walls
+                add(new THREE.Mesh(B, wallMat), D / 2, y0 + top / 2, -4, D + 0.2, top, 0.2);
+                add(new THREE.Mesh(B, wallMat), D / 2, y0 + top / 2, 4, D + 0.2, top, 0.2);
+                // front wall pieces
+                [-2.4, 2.4].forEach(s => {
+                    add(new THREE.Mesh(B, wallMat), D, y0 + 0.3, s, 0.2, 0.6, 2.8);
+                    add(new THREE.Mesh(B, wallMat), D, y0 + 2.675, s, 0.2, 0.45, 2.8);
+                });
+                [-3.9, -0.95, 0.95, 3.9].forEach(s => add(new THREE.Mesh(B, S.frame), D, y0 + top / 2, s, 0.26, top, 0.2));
+                add(new THREE.Mesh(B, wallMat), D, y0 + 2.6, 0, 0.2, 0.6, 1.8);
+                // windows
+                const windows = [-2.4, 2.4].map(s => { const m = new THREE.Mesh(B, S.glass); add(m, D, y0 + 1.65, s, 0.05, 1.6, 2.8); m.castShadow = false; return m; });
+                // door (hinged at s = -0.85, swings outward)
+                const door = new THREE.Group();
+                door.position.set(fx - D, y0 + 1.15, cz - 0.85);
+                const leaf = new THREE.Mesh(B, S.glass); leaf.scale.set(0.05, 2.3, 1.7); leaf.position.z = 0.85; door.add(leaf);
+                const handle = new THREE.Mesh(B, S.frame); handle.scale.set(0.12, 0.3, 0.06); handle.position.set(-0.05, 0, 1.55); door.add(handle);
+                scene.add(door);
+                // sign + awning
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.1), new THREE.MeshBasicMaterial({ map: this.signTex(name, accent) }));
+                sign.position.set(fx - D - 0.16, y0 + 3.45, cz); sign.rotation.y = -Math.PI / 2; scene.add(sign);
+                const awn = new THREE.Mesh(B, new THREE.MeshStandardMaterial({ map: this.awningTex(accent), roughness: 0.8 }));
+                awn.position.set(fx - D - 0.65, y0 + 2.95, cz); awn.scale.set(1.5, 0.07, 7.8); awn.rotation.z = 0.28; awn.castShadow = true; scene.add(awn);
+                // counter, register, shelves
+                add(new THREE.Mesh(B, S.counter), 0.55, y0 + 0.5, 2.3, 1.1, 1.0, 2.8);
+                const regScreen = new THREE.Mesh(B, new THREE.MeshBasicMaterial({ color: '#35ff8a' }));
+                add(regScreen, 0.55, y0 + 1.18, 2.3, 0.3, 0.3, 0.4);
+                const shMat = new THREE.MeshStandardMaterial({ map: this.shelfTex(accent), emissive: '#ffffff', emissiveMap: this.shelfTex(accent), emissiveIntensity: 0.55, roughness: 0.7 });
+                add(new THREE.Mesh(B, shMat), 1.5, y0 + 1.0, -3.65, 2.6, 2.0, 0.4);
+                add(new THREE.Mesh(B, shMat), 2.1, y0 + 1.0, 3.65, 1.8, 2.0, 0.4);
+                // shopkeeper
+                const keeper = new THREE.Group();
+                const kMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.8 });
+                const body = new THREE.Mesh(B, kMat); body.scale.set(0.5, 0.95, 0.3); body.position.y = 1.05; keeper.add(body);
+                const legs = new THREE.Mesh(B, S.frame); legs.scale.set(0.4, 0.6, 0.28); legs.position.y = 0.3; keeper.add(legs);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), S.skin); head.position.y = 1.78; keeper.add(head);
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.14, 10), new THREE.MeshStandardMaterial({ color: '#f1ece0' })); cap.position.y = 1.95; keeper.add(cap);
+                const arms = [-1, 1].map(sd => {
+                    const pivot = new THREE.Group(); pivot.position.set(0, 1.5, sd * 0.32);
+                    const arm = new THREE.Mesh(B, S.skin); arm.scale.set(0.14, 0.7, 0.14); arm.position.y = -0.35; pivot.add(arm);
+                    keeper.add(pivot); return pivot;
+                });
+                keeper.position.set(fx - 1.7, y0 + 0.02, cz - 2.5); keeper.rotation.y = -Math.PI / 2;
+                keeper.traverse(o => { if (o.isMesh) o.castShadow = true; });
+                scene.add(keeper);
+
+                // colliders (world AABBs)
+                const mk = (x0, x1, z0, z1, off) => { const o = { minX: x0, maxX: x1, minZ: z0, maxZ: z1, off: !!off }; colliders.push(o); return o; };
+                mk(fx - D - 0.1, fx, cz - 4.15, cz - 3.85); mk(fx - D - 0.1, fx, cz + 3.85, cz + 4.15);
+                mk(fx - D - 0.15, fx - D + 0.15, cz - 4.1, cz - 0.9); mk(fx - D - 0.15, fx - D + 0.15, cz + 0.9, cz + 4.1);
+                mk(fx - 1.1, fx, cz + 0.9, cz + 3.7);
+                const doorBlock = mk(fx - D - 0.15, fx - D + 0.15, cz - 0.9, cz + 0.9, false);
+
+                this.shops.push({
+                    name, accent, fx, cz, state: 'closed', door, doorBlock, windows, sign, regScreen, keeper, arms,
+                    doorX: fx - D - 1.1, doorZ: cz, regX: fx - 1.7, regZ: cz + 2.3,
+                    progress: 0, alarm: 0, cool: 0, loot: this.LOOT[name] || [500, 1200], shake: 0
+                });
+            },
+
+            /* ---------- actions ---------- */
+            near(s, x, z, r) { return Math.hypot(Game.player.pos.x - x, Game.player.pos.z - z) < r; },
+
+            pressF() {
+                if (Game.player.inVehicle) return false;
+                for (const s of this.shops) {
+                    if (s.state === 'closed' && this.near(s, s.doorX, s.doorZ, 2.6)) { this.smash(s); this.needRelease = true; return true; }
+                    if (s.state === 'open' && this.near(s, s.regX, s.regZ, 1.9)) { UI.openShop(s); return true; }
+                    if (s.state === 'broken' && this.near(s, s.regX, s.regZ, 1.9)) return true;
+                }
+                return false;
+            },
+            smash(s) {
+                s.state = 'broken'; s.doorBlock.off = true; s.alarm = 22; s.progress = 0;
+                s.windows.forEach(w => { w.material = this.S.cracked; });
+                this.spawnShards(s);
+                SoundEngine.playTone(2600, 0.14, 'sawtooth', 0.12); SoundEngine.playTone(1900, 0.18, 'square', 0.08, 0.03); SoundEngine.playTone(3400, 0.1, 'sawtooth', 0.07, 0.07);
+                Game.setWantedLevel(Math.max(Game.wantedLevel, 2));
+                UI.showSubtitle('ALARM', `${s.name}: "Break-in detected! Police have been notified!"`, 3200);
+            },
+            loot(s) {
+                const amt = Math.round((s.loot[0] + Math.random() * (s.loot[1] - s.loot[0])) / 10) * 10;
+                s.state = 'looted'; s.cool = 150; s.progress = 0;
+                s.regScreen.material.color.set('#ff3b3b');
+                Game.addCash(amt);
+                UI.showBanner('SHOP ROBBED!', `+ ₹${amt.toLocaleString('en-IN')}`);
+                this.robbed++;
+                Achievements.unlock('first_heist');
+                if (this.robbed >= 5) Achievements.unlock('crime_wave');
+                Game.setWantedLevel(Math.min(5, Game.wantedLevel + 1));
+            },
+            restock(s) {
+                s.state = 'closed'; s.doorBlock.off = false; s.alarm = 0; s.progress = 0; s.sign.material.color.set('#ffffff');
+                s.windows.forEach(w => { w.material = this.S.glass; });
+                s.regScreen.material.color.set('#35ff8a');
+                s.sign.material.color.set('#ffffff');
+            },
+            spawnShards(s) {
+                const sources = [[-2.4, 1.6], [2.4, 1.6], [0, 1.2]];
+                for (let i = 0; i < 36; i++) {
+                    const [ss, yy] = sources[i % 3];
+                    let m = this.particles.find(p => !p.mesh.visible);
+                    if (!m) { if (this.particles.length >= 120) break; m = { mesh: new THREE.Mesh(this.S.shard_g, this.S.shard), v: new THREE.Vector3(), life: 0 }; World.scene.add(m.mesh); this.particles.push(m); }
+                    m.mesh.visible = true; m.life = 1.3 + Math.random() * 0.5;
+                    m.mesh.position.set(s.fx - this.D, yy + 0.4 + Math.random() * 0.8, s.cz + ss + (Math.random() - 0.5) * 2.4);
+                    m.mesh.scale.setScalar(0.6 + Math.random() * 1.2);
+                    m.v.set(-1.5 - Math.random() * 3.2, 1.5 + Math.random() * 3, (Math.random() - 0.5) * 3.4);
+                }
+            },
+
+            /* ---------- shop hours, shopping & per-frame ---------- */
+            MENU: {
+                'MAMA CHAI TAPRI': [
+                    { i: '☕', n: 'Cutting Chai', d: '+25 health', p: 30, hp: 25 },
+                    { i: '🍞', n: 'Maska Pav', d: '+40 health', p: 60, hp: 40 },
+                    { i: '🫖', n: 'Kadak Masala Flask', d: 'Refills your stamina', p: 100, st: true }],
+                'BOLLYWOOD CINEMA': [
+                    { i: '🍿', n: 'Masala Popcorn', d: '+30 health', p: 120, hp: 30 },
+                    { i: '🎟️', n: 'Matinee Ticket', d: 'Watch a film — skips 3 hours', p: 200, hours: 3 },
+                    { i: '🕶️', n: 'Hide in the Back Row', d: 'Lose 1 wanted star', p: 600, wanted: 1 }],
+                'SHARMA SWEETS': [
+                    { i: '🍥', n: 'Hot Jalebi', d: '+35 health', p: 80, hp: 35 },
+                    { i: '🟡', n: 'Besan Ladoo', d: '+20 health', p: 50, hp: 20 },
+                    { i: '🎁', n: 'Kaju Katli Box', d: 'Full health', p: 300, hp: 100 }],
+                'MUMBAI ELECTRONICS': [
+                    { i: '📱', n: 'Burner SIM', d: 'Lose 1 wanted star', p: 1500, wanted: 1 },
+                    { i: '⚡', n: 'Energy Drink', d: 'Refills your stamina', p: 150, st: true },
+                    { i: '📡', n: 'Signal Jammer', d: 'Lose 2 wanted stars', p: 3500, wanted: 2 }],
+                'DESI DHABA': [
+                    { i: '🍛', n: 'Full Thali', d: 'Full health', p: 180, hp: 100 },
+                    { i: '🥭', n: 'Mango Lassi', d: '+25 health & stamina', p: 60, hp: 25, st: true }],
+                'TAJ JEWELLERS': [
+                    { i: '⚖️', n: 'Hire a Lawyer', d: 'Clears your wanted level', p: 6000, wanted: 99 },
+                    { i: '📿', n: 'Gold Locket', d: 'A shiny souvenir (+10 health)', p: 2500, hp: 10 }],
+                'FILM CITY STUDIO': [
+                    { i: '🎭', n: 'Bollywood Disguise', d: 'Clears your wanted level', p: 2500, wanted: 99 },
+                    { i: '🥤', n: 'Stunt Energy Drink', d: 'Refills your stamina', p: 150, st: true }],
+                'ROYAL PAAN SHOP': [
+                    { i: '🌿', n: 'Meetha Paan', d: '+15 health & stamina', p: 40, hp: 15, st: true },
+                    { i: '🧃', n: 'Cold Drink', d: 'Refills your stamina', p: 30, st: true }]
+            },
+            menu(name) { return this.MENU[name] || [{ i: '☕', n: 'Cutting Chai', d: '+25 health', p: 30, hp: 25 }]; },
+
+            buy(idx) {
+                const s = UI.shop; if (!s) return;
+                const it = this.menu(s.name)[idx]; if (!it) return;
+                if (Game.cash < it.p) { UI.shopMsg = 'Not enough cash!'; UI.renderShop(); return; }
+                if (it.wanted && Game.wantedLevel === 0) { UI.shopMsg = "You're not wanted right now — no need for that."; UI.renderShop(); return; }
+                Game.addCash(-it.p, false);
+                if (it.hp) Game.health = Math.min(100, Game.health + it.hp);
+                if (it.st) Game.stamina = 100;
+                if (it.hours) World.gameTimeMinutes = (World.gameTimeMinutes + it.hours * 60) % (24 * 60);
+                if (it.wanted) Game.setWantedLevel(Math.max(0, Game.wantedLevel - it.wanted));
+                document.getElementById('hud-health-bar').style.width = `${Game.health}%`;
+                SoundEngine.playCash();
+                UI.shopMsg = `Bought ${it.n}!`;
+                UI.renderShop();
+            },
+
+            inside(s) { return Math.abs(Game.player.pos.x - (s.fx - this.D / 2)) < this.D / 2 + 1.2 && Math.abs(Game.player.pos.z - s.cz) < 5; },
+            setOpen(s, open) {
+                s.state = open ? 'open' : 'closed';
+                s.doorBlock.off = open;
+            },
+            threaten(s) {
+                s.state = 'broken'; s.alarm = 22; s.progress = 0;
+                Game.setWantedLevel(Math.max(Game.wantedLevel, 2));
+                UI.showSubtitle(s.name, '"Please! Take the money — don\'t hurt me!"', 3000);
+            },
+
+            update(dt) {
+                this.t += dt;
+                const P = Game.player, gKey = !!Game.keys['KeyG'];
+                const hr = World.gameTimeMinutes / 60, openHours = hr >= 6 && hr < 22;
+                for (const p of this.particles) {
+                    if (!p.mesh.visible) continue;
+                    p.life -= dt; p.v.y -= 14 * dt;
+                    p.mesh.position.addScaledVector(p.v, dt);
+                    p.mesh.rotation.x += dt * 9; p.mesh.rotation.z += dt * 7;
+                    if (p.mesh.position.y < 0.3) { p.mesh.position.y = 0.3; p.v.multiplyScalar(0.3); }
+                    if (p.life <= 0) p.mesh.visible = false;
+                }
+
+                let prompt = null, bar = -1;
+                for (const s of this.shops) {
+                    if (s.state === 'closed' && openHours) this.setOpen(s, true);
+                    else if (s.state === 'open' && !openHours && !this.inside(s)) this.setOpen(s, false);
+
+                    s.door.rotation.y += ((s.state === 'closed' ? 0 : -1.9) - s.door.rotation.y) * Math.min(1, dt * 6);
+                    const up = s.state === 'broken' || s.state === 'looted';
+                    const wob = up ? Math.sin(this.t * 22) * 0.08 : Math.sin(this.t * 1.5) * 0.02;
+                    s.arms[0].rotation.z += ((up ? 2.7 : 0.05) + wob - s.arms[0].rotation.z) * Math.min(1, dt * 8);
+                    s.arms[1].rotation.z += ((up ? -2.7 : -0.05) - wob - s.arms[1].rotation.z) * Math.min(1, dt * 8);
+                    if (s.alarm > 0) {
+                        s.alarm -= dt;
+                        const flash = Math.floor(this.t * 4) % 2 === 0;
+                        s.sign.material.color.set(flash ? '#ff4040' : '#ffffff');
+                        const d = Math.hypot(P.pos.x - s.fx, P.pos.z - s.cz);
+                        if (d < 70 && Math.floor(this.t * 3) !== s.lastBeep) { s.lastBeep = Math.floor(this.t * 3); SoundEngine.playTone(flash ? 880 : 660, 0.16, 'square', 0.025); }
+                    } else {
+                        s.sign.material.color.set(s.state === 'closed' ? '#7d7a8c' : '#ffffff');
+                    }
+                    if (s.state === 'looted') {
+                        s.cool -= dt;
+                        if (s.cool <= 0 && Math.hypot(P.pos.x - s.fx, P.pos.z - s.cz) > 14) this.restock(s);
+                    }
+                    if (P.inVehicle) continue;
+                    const nearReg = this.near(s, s.regX, s.regZ, 1.9);
+                    if (s.state === 'closed' && this.near(s, s.doorX, s.doorZ, 2.6)) {
+                        prompt = `CLOSED — PRESS <span class="text-amber-300">[F]</span> TO SMASH THE DOOR`;
+                    } else if (s.state === 'open' && nearReg) {
+                        if (gKey) this.threaten(s);
+                        else prompt = `PRESS <span class="text-amber-300">[F]</span> TO SHOP · HOLD <span class="text-pink-300">[G]</span> TO ROB`;
+                    } else if (s.state === 'broken' && nearReg) {
+                        if (gKey) {
+                            s.progress = Math.min(1, s.progress + dt / 2.6);
+                            if (s.progress >= 1) this.loot(s);
+                        } else s.progress = Math.max(0, s.progress - dt * 1.2);
+                        prompt = `HOLD <span class="text-pink-300">[G]</span> TO EMPTY THE REGISTER`;
+                        bar = s.progress;
+                    } else if (s.progress > 0) s.progress = Math.max(0, s.progress - dt * 1.5);
+                }
+                const el = document.getElementById('interact-prompt');
+                if (prompt && !P.inVehicle) { el.classList.remove('hidden'); el.innerHTML = prompt; }
+                const barEl = document.getElementById('heist-bar');
+                if (barEl) {
+                    barEl.classList.toggle('hidden', !(bar > 0));
+                    if (bar > 0) document.getElementById('heist-fill').style.width = `${Math.round(bar * 100)}%`;
+                }
+            }
+        };
+
+        /* ===================== PEDESTRIANS (NPCs) ===================== */
+        const NPCs = {
+            COUNT: 44, R: 20.9, L: 41.8, Y: 0.25,
+            list: [], blocks: [], t: 0, speech: 5, active: 44, ready: false, hitCool: 0,
+            TYPES: [
+                { name: 'AUNTY', lines: ['Arre beta, dekh ke chalo!', 'Sabzi lene ja rahi hoon, hatt jao.', 'Aajkal ke bachche, haay haay!'] },
+                { name: 'UNCLE', lines: ['Poora Mumbai jam hai aaj!', 'Hamare zamane mein itni gaadiyan nahi thi.', 'Chai peene chalein kya?'] },
+                { name: 'COLLEGE KID', lines: ['Bro, kal exam hai aur maine padha nahi...', 'Yahan wifi milega kya?', 'Vada pav ya samosa? Tough choice.'] },
+                { name: 'TOURIST', lines: ['Wow, Naya Mumbai is amazing!', 'Where can I find the best vada pav?', 'Is that a real auto-rickshaw?!'] },
+                { name: 'WORKER', lines: ['Bhai, kaam pe late ho raha hoon!', 'Aaj toh boss ki class lagegi.', 'Salary aane mein abhi 10 din baaki hain...'] }
+            ],
+            SCARED: ['Bachao!', 'Police ko bulao!', 'Pagal hai kya?!'],
+            SHIRTS: ['#e11d48', '#f59e0b', '#2563eb', '#16a34a', '#9333ea', '#f8fafc', '#0ea5e9', '#f97316', '#14b8a6', '#be185d'],
+            PANTS: ['#1f2937', '#334155', '#3f3f46', '#1e3a8a', '#78350f', '#44403c'],
+            SKIN: ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#a56a3a'],
+
+            ringPos(b, t, out) {
+                const L = this.L, R = this.R, P = 4 * L;
+                t = ((t % P) + P) % P;
+                const side = Math.floor(t / L), u = (t - side * L) / L;
+                let x, z;
+                if (side === 0) { x = -R + u * L; z = -R; }
+                else if (side === 1) { x = R; z = -R + u * L; }
+                else if (side === 2) { x = R - u * L; z = R; }
+                else { x = -R; z = R - u * L; }
+                out.x = b.x + x; out.z = b.z + z;
+            },
+
+            build(scene) {
+                const cx = [-90, -30, 30, 90];
+                cx.forEach(bx => cx.forEach(bz => { if (!(bx === 30 && bz === 30)) this.blocks.push({ x: bx, z: bz }); }));
+                const N = this.COUNT;
+                const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+                const box = new THREE.BoxGeometry(1, 1, 1), ico = new THREE.IcosahedronGeometry(0.5, 1);
+                const mk = (geo, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; };
+                this.mTorso = mk(box, N); this.mHead = mk(ico, N); this.mLeg = mk(box, N * 2); this.mArm = mk(box, N * 2);
+                const col = new THREE.Color(), rnd = a => a[(Math.random() * a.length) | 0];
+                for (let i = 0; i < N; i++) {
+                    const shirt = rnd(this.SHIRTS), pants = rnd(this.PANTS), skin = rnd(this.SKIN);
+                    this.mTorso.setColorAt(i, col.set(shirt)); this.mHead.setColorAt(i, col.set(skin));
+                    this.mLeg.setColorAt(i * 2, col.set(pants)); this.mLeg.setColorAt(i * 2 + 1, col.set(pants));
+                    this.mArm.setColorAt(i * 2, col.set(shirt)); this.mArm.setColorAt(i * 2 + 1, col.set(shirt));
+                    const b = this.blocks[(Math.random() * this.blocks.length) | 0];
+                    const n = {
+                        b, t: Math.random() * 4 * this.L, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.1 + Math.random() * 0.7,
+                        state: 'walk', timer: 0, idleCool: 4 + Math.random() * 12, x: 0, z: 0, yaw: 0, phase: Math.random() * 6.28,
+                        vx: 0, vz: 0, pitch: 0, type: (Math.random() * this.TYPES.length) | 0, sc: 0.93 + Math.random() * 0.14, moving: 1
+                    };
+                    this.ringPos(b, n.t, n); this.list.push(n);
+                }
+                ['mTorso', 'mHead', 'mLeg', 'mArm'].forEach(k => { if (this[k].instanceColor) this[k].instanceColor.needsUpdate = true; });
+                this.M = { root: new THREE.Matrix4(), loc: new THREE.Matrix4(), r: new THREE.Matrix4(), t: new THREE.Matrix4(), s: new THREE.Matrix4(),
+                           fin: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), e: new THREE.Euler(), one: new THREE.Vector3() };
+                this.tmp = { x: 0, z: 0 }; this.tmp2 = { x: 0, z: 0 };
+                this.ready = true;
+                this.setDensity(1);
+            },
+
+            setDensity(d) {
+                this.active = Math.floor(this.COUNT * Math.max(0, Math.min(1, d)));
+                if (!this.ready) return;
+                this.mTorso.count = this.active; this.mHead.count = this.active; this.mLeg.count = this.active * 2; this.mArm.count = this.active * 2;
+            },
+
+            knock(n, vx, vz) {
+                if (n.state === 'down' || n.state === 'getup') return;
+                n.state = 'down'; n.timer = 3 + Math.random() * 1.5; n.vx = vx; n.vz = vz;
+                if (this.hitCool <= 0) {
+                    this.hitCool = 1.5;
+                    SoundEngine.playPunch();
+                    if (Game.wantedLevel === 0) Game.setWantedLevel(1);
+                    UI.showSubtitle(this.TYPES[n.type].name, '"Aaah! Kaun hai ye pagal?! Police! POLICE!"', 2600);
+                }
+            },
+            batHit() {
+                if (!this.ready) return;
+                const P = Game.player, fx = Math.sin(P.rotY), fz = Math.cos(P.rotY);
+                for (let i = 0; i < this.active; i++) {
+                    const n = this.list[i], dx = n.x - P.pos.x, dz = n.z - P.pos.z, d = Math.hypot(dx, dz);
+                    if (d < 2.7 && (dx * fx + dz * fz) / (d || 1) > 0.2) this.knock(n, fx * 5, fz * 5);
+                }
+            },
+
+            update(dt) {
+                if (!this.ready) return;
+                this.t += dt; this.speech -= dt; this.hitCool -= dt;
+                const P = Game.player, pp = P.pos, veh = P.inVehicle, vSpeed = veh ? Math.abs(veh.speed) : 0;
+                const swing = P.batSwingTimer > 0, o = this.tmp, o2 = this.tmp2, M = this.M;
+                let nearest = null, nd = 1e9;
+                for (let i = 0; i < this.active; i++) {
+                    const n = this.list[i];
+                    const dxp = n.x - pp.x, dzp = n.z - pp.z, dp = Math.hypot(dxp, dzp);
+                    const calm = n.state === 'walk' || n.state === 'idle';
+                    if (calm) {
+                        if (dp < nd) { nd = dp; nearest = n; }
+                        if ((veh && vSpeed > 12 && dp < 9) || (swing && dp < 4) || (Game.wantedLevel >= 3 && dp < 12)) {
+                            n.state = 'flee'; n.timer = 4 + Math.random() * 2;
+                            if (dp < 7 && this.speech <= 0 && !veh) { this.speech = 6; UI.showSubtitle(this.TYPES[n.type].name, `"${this.SCARED[(Math.random() * 3) | 0]}"`, 1800); }
+                        }
+                    }
+                    if (veh && vSpeed > 4 && n.state !== 'down' && n.state !== 'getup' && dp < 2.1) {
+                        const sg = veh.speed >= 0 ? 1 : -1;
+                        this.knock(n, Math.sin(veh.mesh.rotation.y) * vSpeed * 0.5 * sg, Math.cos(veh.mesh.rotation.y) * vSpeed * 0.5 * sg);
+                    }
+
+                    let moving = 0, targetPitch = 0;
+                    if (n.state === 'walk' || n.state === 'idle' || n.state === 'flee') {
+                        let step = 0;
+                        if (n.state === 'walk') {
+                            n.idleCool -= dt;
+                            if (n.idleCool <= 0 && Math.random() < 0.01) { n.state = 'idle'; n.timer = 2 + Math.random() * 3; }
+                            step = n.speed * dt * (dp < 1.5 ? Math.max(0, (dp - 0.55) / 0.95) : 1);
+                            moving = step > 0 ? 1 : 0;
+                        } else if (n.state === 'idle') {
+                            n.timer -= dt; if (n.timer <= 0) { n.state = 'walk'; n.idleCool = 8 + Math.random() * 12; }
+                        } else {
+                            n.timer -= dt;
+                            this.ringPos(n.b, n.t + 0.6, o); this.ringPos(n.b, n.t - 0.6, o2);
+                            n.dir = Math.hypot(o.x - pp.x, o.z - pp.z) >= Math.hypot(o2.x - pp.x, o2.z - pp.z) ? 1 : -1;
+                            step = 4.3 * dt; moving = 1.6;
+                            if (n.timer <= 0) { n.state = 'walk'; n.idleCool = 6; }
+                        }
+                        n.t += n.dir * step;
+                        this.ringPos(n.b, n.t, o); this.ringPos(n.b, n.t + n.dir * 0.4, o2);
+                        const hx = o2.x - o.x, hz = o2.z - o.z;
+                        n.x = o.x; n.z = o.z;
+                        if (hx !== 0 || hz !== 0) {
+                            let dy = Math.atan2(hx, hz) - n.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+                            n.yaw += dy * Math.min(1, dt * 10);
+                        }
+                    } else if (n.state === 'down') {
+                        n.x += n.vx * dt; n.z += n.vz * dt; n.vx *= Math.pow(0.12, dt); n.vz *= Math.pow(0.12, dt);
+                        n.timer -= dt; targetPitch = -1.5;
+                        if (n.timer <= 0) { n.state = 'getup'; n.timer = 0.7; }
+                    } else if (n.state === 'getup') {
+                        n.timer -= dt;
+                        if (n.timer <= 0) { n.state = 'walk'; n.idleCool = 5; this.ringPos(n.b, n.t, o); n.x = o.x; n.z = o.z; }
+                    }
+                    n.pitch += (targetPitch - n.pitch) * Math.min(1, dt * 10);
+                    n.moving += (moving - n.moving) * Math.min(1, dt * 8);
+                    n.phase += dt * (4.5 + n.speed * 3) * (moving > 1 ? 1.7 : 1) * (moving ? 1 : 0);
+
+                    // ----- write instance matrices -----
+                    const lie = Math.min(1, -n.pitch / 1.5);
+                    M.root.compose(M.v.set(n.x, this.Y + lie * 0.16, n.z), M.q.setFromEuler(M.e.set(n.pitch, n.yaw, 0, 'YXZ')), M.one.set(n.sc, n.sc, n.sc));
+                    const sw = Math.sin(n.phase) * 0.75 * Math.min(1, n.moving), armUp = n.state === 'down' ? 1.2 : 0;
+                    this.put(this.mTorso, i, 0, 0.98, 0, 0, 0.44, 0.62, 0.25, false);
+                    this.put(this.mHead, i, 0, 1.46, 0, 0, 0.34, 0.34, 0.34, false);
+                    this.put(this.mLeg, i * 2, -0.11, 0.68, 0, sw, 0.17, 0.68, 0.17, true);
+                    this.put(this.mLeg, i * 2 + 1, 0.11, 0.68, 0, -sw, 0.17, 0.68, 0.17, true);
+                    this.put(this.mArm, i * 2, -0.29, 1.27, 0, -sw + armUp, 0.13, 0.6, 0.13, true);
+                    this.put(this.mArm, i * 2 + 1, 0.29, 1.27, 0, sw - armUp, 0.13, 0.6, 0.13, true);
+                }
+                this.mTorso.instanceMatrix.needsUpdate = true; this.mHead.instanceMatrix.needsUpdate = true;
+                this.mLeg.instanceMatrix.needsUpdate = true; this.mArm.instanceMatrix.needsUpdate = true;
+
+                // casual chatter from the closest pedestrian
+                if (nearest && nd < 4.2 && this.speech <= 0 && !veh) {
+                    const sub = document.getElementById('subtitle-box');
+                    if (sub && sub.classList.contains('hidden')) {
+                        const T = this.TYPES[nearest.type];
+                        UI.showSubtitle(T.name, `"${T.lines[(Math.random() * T.lines.length) | 0]}"`, 2800);
+                        this.speech = 11 + Math.random() * 8;
+                    } else this.speech = 3;
+                }
+            },
+
+            put(mesh, idx, px, py, pz, rx, w, h, d, limb) {
+                const M = this.M;
+                if (limb) { M.loc.makeTranslation(px, py, pz); M.loc.multiply(M.r.makeRotationX(rx)); M.loc.multiply(M.t.makeTranslation(0, -h / 2, 0)); }
+                else M.loc.makeTranslation(px, py, pz);
+                M.loc.multiply(M.s.makeScale(w, h, d));
+                M.fin.multiplyMatrices(M.root, M.loc);
+                mesh.setMatrixAt(idx, M.fin);
+            }
+        };
+
         const World = {
             scene: null,
             camera: null,
@@ -1650,7 +2158,6 @@ const Terrain = {
             vehicles: [],
             policeCars: [],
             buildings: [], // Bounding boxes {minX, maxX, minZ, maxZ}
-            shops: [], // Robbable storefronts and their indoor spaces
             collectibles: [],
             ramps: [],
             missionBeacon: null,
@@ -1701,6 +2208,7 @@ const Terrain = {
                 this.buildCity();
                 try { Terrain.build(this.scene, this.renderer); } catch (err) { console.error('Terrain failed', err); }
                 this.buildPlayer();
+                try { NPCs.build(this.scene); } catch (err) { console.error('NPCs failed', err); }
                 this.spawnTraffic();
                 this.spawnCollectibles();
                 this.buildMissionBeacon();
@@ -1863,7 +2371,6 @@ const Terrain = {
                 this.oceanMat = oceanMat;
                 this.buildingMats = [];
                 this.glowMats = [];
-                this.shops = [];
                 const ocean = new THREE.Mesh(oceanGeo, oceanMat);
                 ocean.rotation.x = -Math.PI / 2;
                 ocean.position.y = -0.35;
@@ -1937,7 +2444,7 @@ const Terrain = {
                         // Place 2 stylized Mumbai skyscrapers / mid-rises per block
                         const subOffsets = [[-9, -9], [9, 9]];
                         subOffsets.forEach(([ox, oz], subIdx) => {
-                            const w = 16 + ((ix + subIdx) % 2) * 3;
+                            const w = subIdx === 0 ? 16 : 16 + ((ix + subIdx) % 2) * 3;
                             const d = 16 + ((iz + subIdx) % 2) * 3;
                             const h = 22 + ((ix * 7 + iz * 11 + subIdx * 13) % 34);
 
@@ -1982,76 +2489,15 @@ const Terrain = {
                             }
 
                             // Register building collision AABB
-                            const bounds = {
-                                minX: bx + ox - w / 2 - 0.6,
+                            this.buildings.push({
+                                minX: bx + ox - w / 2 - (subIdx === 0 ? 0 : 0.6),
                                 maxX: bx + ox + w / 2 + 0.6,
                                 minZ: bz + oz - d / 2 - 0.6,
                                 maxZ: bz + oz + d / 2 + 0.6
-                            };
-                            this.buildings.push(bounds);
+                            });
 
-                            // Named ground-floor storefronts can be forced open and robbed.
-                            if (label) {
-                                const shopIndex = this.shops.length;
-                                const shopCenterX = bx + ox;
-                                const shopCenterZ = bz + oz;
-                                const actualMinX = shopCenterX - w / 2;
-                                const doorX = actualMinX - 0.08;
-                                const doorPoint = new THREE.Vector3(bounds.minX - 2.0, 0.2, shopCenterZ);
-                                const doorMat = new THREE.MeshStandardMaterial({
-                                    color: '#241322', roughness: 0.7, metalness: 0.12,
-                                    emissive: '#3b102e', emissiveIntensity: 0.35
-                                });
-                                const trimMat = new THREE.MeshBasicMaterial({ color: '#ff4f9a' });
-                                const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.35, 1.65), doorMat);
-                                doorPanel.position.set(doorX, 1.22, shopCenterZ);
-                                this.scene.add(doorPanel);
-                                [-0.92, 0.92].forEach(offset => {
-                                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.65, 0.16), trimMat);
-                                    post.position.set(doorX - 0.04, 1.34, shopCenterZ + offset);
-                                    this.scene.add(post);
-                                });
-                                const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 2.05), trimMat);
-                                lintel.position.set(doorX - 0.04, 2.62, shopCenterZ);
-                                this.scene.add(lintel);
-
-                                const sign = new THREE.Mesh(
-                                    new THREE.PlaneGeometry(3.1, 1.15),
-                                    new THREE.MeshBasicMaterial({
-                                        map: TextureGen.createBillboardTexture('BREAK IN', 'PRESS F', '#25102e', '#e11d72'),
-                                        side: THREE.DoubleSide
-                                    })
-                                );
-                                sign.rotation.y = -Math.PI / 2;
-                                sign.position.set(doorX - 0.18, 3.35, shopCenterZ);
-                                this.scene.add(sign);
-
-                                const entryMarker = new THREE.Mesh(
-                                    new THREE.TorusGeometry(1.05, 0.09, 8, 28),
-                                    new THREE.MeshBasicMaterial({ color: '#ff4f9a' })
-                                );
-                                entryMarker.rotation.x = Math.PI / 2;
-                                entryMarker.position.copy(doorPoint);
-                                entryMarker.position.y = 0.22;
-                                this.scene.add(entryMarker);
-
-                                this.shops.push({
-                                    id: `shop-${shopIndex + 1}`,
-                                    name: label,
-                                    centerX: shopCenterX,
-                                    centerZ: shopCenterZ,
-                                    door: doorPoint,
-                                    loot: 850 + ((shopIndex * 317) % 1650),
-                                    looted: false,
-                                    alarmTriggered: false,
-                                    entryMarker,
-                                    interiorY: 110,
-                                    interiorGroup: null,
-                                    interiorBounds: null,
-                                    registerPos: null,
-                                    exitPos: null
-                                });
-                            }
+                            // Street-front shop you can break into and rob
+                            if (subIdx === 0) Heist.build(this.scene, this.buildings, bx + ox - w / 2, bz + oz, label, nColor);
                         });
 
                         // Add Palm Trees on block corners
@@ -2067,102 +2513,6 @@ const Terrain = {
                 this.createRamp(0, -30, 0);
                 this.createRamp(60, 60, Math.PI / 2);
                 this.createRamp(-60, 0, Math.PI);
-            },
-
-            createShopInterior(shop) {
-                if (shop.interiorGroup) return shop.interiorGroup;
-
-                const group = new THREE.Group();
-                const x = shop.centerX, z = shop.centerZ, y = shop.interiorY;
-                const wallMat = new THREE.MeshStandardMaterial({ color: '#49313f', roughness: 0.88 });
-                const floorMat = new THREE.MeshStandardMaterial({ color: '#282332', roughness: 0.92 });
-                const ceilingMat = new THREE.MeshStandardMaterial({ color: '#211a2a', roughness: 0.95 });
-                const shelfMat = new THREE.MeshStandardMaterial({ color: '#6b3c2b', roughness: 0.78 });
-                const counterMat = new THREE.MeshStandardMaterial({ color: '#8b5a37', roughness: 0.65 });
-                const neonMat = new THREE.MeshBasicMaterial({ color: '#49f2b5' });
-                const registerMat = new THREE.MeshStandardMaterial({ color: '#182b2b', roughness: 0.4, metalness: 0.25, emissive: '#0d5c43', emissiveIntensity: 0.4 });
-
-                const addBox = (w, h, d, mat, px, py, pz) => {
-                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-                    mesh.position.set(px, py, pz);
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
-                    group.add(mesh);
-                    return mesh;
-                };
-
-                // A self-contained shop room is raised above the city and hidden until entered.
-                addBox(24.5, 0.35, 24, floorMat, x, y - 0.175, z);
-                addBox(24.5, 0.35, 24, ceilingMat, x, y + 14.15, z);
-                addBox(0.4, 14, 24, wallMat, x + 12.25, y + 7, z);
-                addBox(24.5, 14, 0.4, wallMat, x, y + 7, z - 12);
-                addBox(24.5, 14, 0.4, wallMat, x, y + 7, z + 12);
-                // West wall has an opening for the glowing exit doorway.
-                addBox(0.4, 14, 15.4, wallMat, x - 12.25, y + 7, z - 4.3);
-                addBox(0.4, 14, 3.4, wallMat, x - 12.25, y + 7, z + 10.3);
-
-                // Shelving, stock boxes and a front counter.
-                addBox(1.0, 4.4, 15.5, shelfMat, x + 9.6, y + 2.2, z - 1.0);
-                addBox(0.9, 0.22, 15.2, counterMat, x + 9.0, y + 3.5, z - 1.0);
-                [-6, -2, 2, 6].forEach((dz, i) => {
-                    addBox(1.1, 1.0, 1.25, i % 2 ? counterMat : shelfMat, x + 8.65, y + 1.15, z + dz);
-                    addBox(1.0, 0.8, 1.1, shelfMat, x + 8.65, y + 2.55, z + dz);
-                });
-                addBox(6.2, 1.2, 1.65, counterMat, x + 1.5, y + 0.6, z - 4.0);
-                addBox(1.05, 0.9, 0.8, registerMat, x + 3.3, y + 1.65, z - 4.0);
-                addBox(0.72, 0.42, 0.12, neonMat, x + 3.3, y + 2.18, z - 4.38);
-                addBox(0.7, 0.14, 0.42, new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#a16207', emissiveIntensity: 0.25 }), x + 2.0, y + 1.28, z - 4.0);
-
-                // A few crates and drink bottles make the interior feel stocked.
-                for (let i = 0; i < 5; i++) {
-                    addBox(0.75, 0.9 + (i % 2) * 0.25, 0.75, i % 2 ? counterMat : shelfMat, x - 7.7 + (i % 2) * 0.6, y + 0.55, z - 7 + i * 2.1);
-                    const bottle = new THREE.Mesh(
-                        new THREE.CylinderGeometry(0.16, 0.19, 0.72, 8),
-                        new THREE.MeshStandardMaterial({ color: ['#16a34a', '#e879f9', '#f59e0b'][i % 3], roughness: 0.35, metalness: 0.1 })
-                    );
-                    bottle.position.set(x + 5.8, y + 1.65, z - 7 + i * 2.2);
-                    group.add(bottle);
-                }
-
-                // Store sign and exit arch.
-                const wallSign = new THREE.Mesh(
-                    new THREE.PlaneGeometry(6.6, 2.0),
-                    new THREE.MeshBasicMaterial({
-                        map: TextureGen.createBillboardTexture(shop.name, 'NAYA MUMBAI MARKET', '#2b1238', '#a21caf'),
-                        side: THREE.DoubleSide
-                    })
-                );
-                wallSign.position.set(x, y + 9.2, z - 11.72);
-                group.add(wallSign);
-                addBox(0.18, 3.1, 0.18, neonMat, x - 11.85, y + 1.55, z + 3.6);
-                addBox(0.18, 3.1, 0.18, neonMat, x - 11.85, y + 1.55, z + 8.8);
-                addBox(0.18, 0.18, 5.2, neonMat, x - 11.85, y + 3.1, z + 6.2);
-
-                const exitGlow = new THREE.Mesh(
-                    new THREE.TorusGeometry(1.05, 0.1, 8, 28),
-                    new THREE.MeshBasicMaterial({ color: '#49f2b5' })
-                );
-                exitGlow.rotation.x = Math.PI / 2;
-                exitGlow.position.set(x - 9.8, y + 0.08, z + 6.2);
-                group.add(exitGlow);
-
-                const light = new THREE.PointLight('#ffbd8a', 2.3, 34);
-                light.position.set(x, y + 11.5, z + 1.5);
-                group.add(light);
-                const strip = new THREE.Mesh(
-                    new THREE.BoxGeometry(7.5, 0.12, 0.35),
-                    new THREE.MeshBasicMaterial({ color: '#ffe7b0' })
-                );
-                strip.position.set(x + 1.0, y + 13.7, z + 1.0);
-                group.add(strip);
-
-                shop.interiorBounds = { minX: x - 11.55, maxX: x + 11.55, minZ: z - 11.25, maxZ: z + 11.25 };
-                shop.registerPos = new THREE.Vector3(x + 3.3, y, z - 4.0);
-                shop.exitPos = new THREE.Vector3(x - 9.8, y, z + 6.2);
-                shop.interiorGroup = group;
-                group.visible = false;
-                this.scene.add(group);
-                return group;
             },
 
             buildParkPlaza(x, z) {
@@ -2523,8 +2873,6 @@ const Terrain = {
             wantedTimer: 0,
             currentMissionIdx: 0,
             campaignComplete: false,
-            activeShop: null,
-            shopPreviousHud: null,
 
             player: {
                 pos: new THREE.Vector3(0, 0, 12),
@@ -2657,109 +3005,6 @@ const Terrain = {
                 }
             },
 
-            getNearestShop(maxDistance = 4.8) {
-                let nearest = null;
-                let best = maxDistance;
-                for (const shop of World.shops) {
-                    const d = Math.hypot(this.player.pos.x - shop.door.x, this.player.pos.z - shop.door.z);
-                    if (d < best) { best = d; nearest = shop; }
-                }
-                return nearest;
-            },
-
-            enterShop(shop) {
-                if (!shop || this.player.inVehicle || this.activeShop) return;
-                if (!shop.interiorGroup) World.createShopInterior(shop);
-                shop.interiorGroup.visible = true;
-                this.activeShop = shop;
-                this.shopPreviousHud = {
-                    mode: document.getElementById('hud-mode-label').textContent,
-                    weapon: document.getElementById('hud-weapon-speed').textContent,
-                    objective: document.getElementById('hud-objective').textContent
-                };
-                this.player.velY = 0;
-                this.player.pos.set(shop.centerX, shop.interiorY, shop.centerZ + 6.2);
-                this.player.rotY = Math.PI;
-                this.cameraYaw = Math.PI;
-                this.cameraPitch = 0.24;
-                World.playerMesh.visible = true;
-                World.playerMesh.position.copy(this.player.pos);
-                document.getElementById('hud-mode-label').textContent = `SHOP ROBBERY // ${shop.name}`;
-                document.getElementById('hud-weapon-speed').textContent = 'F - GRAB CASH / EXIT';
-                document.getElementById('hud-objective').textContent = `BREAK-IN: Grab the cash register at ${shop.name}, then escape the police`;
-
-                if (!shop.alarmTriggered) {
-                    shop.alarmTriggered = true;
-                    this.setWantedLevel(Math.max(1, this.wantedLevel));
-                }
-                SoundEngine.playPunch();
-                UI.showBanner('BREAK-IN!', shop.name);
-                UI.showSubtitle('SHOP ALARM', '"The alarm is going off! Find the cash register and get out!"', 4500);
-            },
-
-            robShop(shop = this.activeShop) {
-                if (!shop || shop !== this.activeShop) return;
-                if (shop.looted) {
-                    UI.showSubtitle('RAJU BHAI', '"Nothing left in this register. Time to go!"', 2500);
-                    return;
-                }
-                shop.looted = true;
-                if (shop.entryMarker && shop.entryMarker.material && shop.entryMarker.material.color) {
-                    shop.entryMarker.material.color.set('#64748b');
-                }
-                this.addCash(shop.loot);
-                this.setWantedLevel(Math.min(5, Math.max(2, this.wantedLevel + 1)));
-                document.getElementById('hud-objective').textContent = `CASH COLLECTED: Escape ${shop.name} and lose the police`;
-                UI.showBanner('SHOP ROBBED!', `+ ₹${shop.loot.toLocaleString()}`);
-                UI.showSubtitle('SHOP ALARM', '"Police are on the way! Get out of the shop!"', 4000);
-            },
-
-            exitShop() {
-                const shop = this.activeShop;
-                if (!shop) return;
-                if (shop.interiorGroup) shop.interiorGroup.visible = false;
-                this.activeShop = null;
-                this.player.velY = 0;
-                const streetX = shop.door.x - 5.8;
-                this.player.pos.set(streetX, Terrain.surfaceAt(streetX, shop.door.z), shop.door.z);
-                World.playerMesh.position.copy(this.player.pos);
-                World.playerMesh.visible = true;
-                if (this.shopPreviousHud) {
-                    document.getElementById('hud-mode-label').textContent = this.shopPreviousHud.mode;
-                    document.getElementById('hud-weapon-speed').textContent = this.shopPreviousHud.weapon;
-                    document.getElementById('hud-objective').textContent = this.shopPreviousHud.objective;
-                } else {
-                    document.getElementById('hud-mode-label').textContent = 'ON FOOT // EQUIPPED';
-                    document.getElementById('hud-weapon-speed').textContent = '🏏 CRICKET BAT';
-                }
-                this.shopPreviousHud = null;
-                UI.showSubtitle('RAJU BHAI', shop.looted ? '"Got the cash. Now lose the cops!"' : '"Maybe next time. Let us get out of here."', 3000);
-            },
-
-            interact() {
-                if (this.activeShop) {
-                    const shop = this.activeShop;
-                    const dRegister = Math.hypot(this.player.pos.x - shop.registerPos.x, this.player.pos.z - shop.registerPos.z);
-                    const dExit = Math.hypot(this.player.pos.x - shop.exitPos.x, this.player.pos.z - shop.exitPos.z);
-                    if (dRegister < 3.2) this.robShop(shop);
-                    else if (dExit < 3.1) this.exitShop();
-                    else UI.showSubtitle('RAJU BHAI', '"Get closer to the cash register or the exit!"', 2200);
-                    return;
-                }
-
-                if (this.player.inVehicle) {
-                    this.toggleEnterExitVehicle();
-                    return;
-                }
-
-                const nearbyShop = this.getNearestShop(4.8);
-                if (nearbyShop) {
-                    this.enterShop(nearbyShop);
-                    return;
-                }
-                this.toggleEnterExitVehicle();
-            },
-
             drinkChai() {
                 if (this.health >= 100 && this.stamina >= 100) return;
                 this.health = Math.min(100, this.health + 35);
@@ -2809,15 +3054,12 @@ const Terrain = {
             },
 
             collidesWithBuilding(x, z, radius = 1.1) {
-                if (this.activeShop && this.player.pos.y > this.activeShop.interiorY - 5) {
-                    const b = this.activeShop.interiorBounds;
-                    return x - radius < b.minX || x + radius > b.maxX || z - radius < b.minZ || z + radius > b.maxZ;
-                }
                 if (Terrain.ready) {
                     if (Math.abs(x) > 2000 || Math.abs(z) > 2000) return true;
                     if (Terrain.cityDist(x, z) > 0 && Terrain.blocked(x, z, radius)) return true;
                 } else if (Math.abs(x) > 174 || Math.abs(z) > 174) return true;
                 for (const b of World.buildings) {
+                    if (b.off) continue;
                     if (x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) {
                         return true;
                     }
@@ -2836,8 +3078,8 @@ const Terrain = {
                 if (!this.player.inVehicle) {
                     /* -------- CAMERA-RELATIVE ON-FOOT MOVEMENT -------- */
                     const sprinting = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) && this.stamina > 5;
-                    const swimming = this.activeShop ? false : Terrain.inWater(this.player.pos.x, this.player.pos.z);
-                    const steep = this.activeShop ? 0 : Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
+                    const swimming = Terrain.inWater(this.player.pos.x, this.player.pos.z);
+                    const steep = Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
                     const moveSpeed = swimming ? 4.8 : (sprinting ? 14.5 : 8.5) / (1 + steep);
                     if (sprinting && (forwardInput !== 0 || turnInput !== 0)) {
                         this.stamina = Math.max(0, this.stamina - dt * 22);
@@ -2892,15 +3134,15 @@ const Terrain = {
                     }
 
                     // Jump
-                    if (!this.activeShop && this.keys['Space'] && this.player.onGround) {
+                    if (this.keys['Space'] && this.player.onGround) {
                         this.player.velY = 9.5;
                         this.player.onGround = false;
                     }
 
-                    // Gravity uses the shop floor while indoors, otherwise the terrain.
+                    // Gravity
                     this.player.velY -= 24 * dt;
                     this.player.pos.y += this.player.velY * dt;
-                    const gY = this.activeShop ? this.activeShop.interiorY : Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
+                    const gY = Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
                     if (this.player.pos.y <= gY || (this.player.onGround && this.player.velY <= 0 && this.player.pos.y - gY < 0.6)) {
                         this.player.pos.y = gY;
                         this.player.velY = 0;
@@ -2918,7 +3160,7 @@ const Terrain = {
                     World.playerMesh.position.copy(this.player.pos);
                     World.playerMesh.rotation.y = this.player.rotY;
 
-                    // Context prompt: shop entry, register robbery, shop exit, or vehicle.
+                    // Check nearby vehicles for prompt
                     let nearVeh = null;
                     for (const v of World.vehicles) {
                         if (this.player.pos.distanceTo(v.mesh.position) < 4.5) {
@@ -2927,32 +3169,11 @@ const Terrain = {
                         }
                     }
                     const prompt = document.getElementById('interact-prompt');
-                    if (this.activeShop) {
-                        const shop = this.activeShop;
-                        const dRegister = Math.hypot(this.player.pos.x - shop.registerPos.x, this.player.pos.z - shop.registerPos.z);
-                        const dExit = Math.hypot(this.player.pos.x - shop.exitPos.x, this.player.pos.z - shop.exitPos.z);
-                        if (dRegister < 3.2) {
-                            prompt.classList.remove('hidden');
-                            prompt.innerHTML = shop.looted
-                                ? 'CASH REGISTER EMPTY'
-                                : `PRESS <span class="text-amber-400">[F]</span> TO GRAB ₹${shop.loot.toLocaleString()}`;
-                        } else if (dExit < 3.1) {
-                            prompt.classList.remove('hidden');
-                            prompt.innerHTML = 'PRESS <span class="text-emerald-300">[F]</span> TO EXIT SHOP';
-                        } else {
-                            prompt.classList.add('hidden');
-                        }
+                    if (nearVeh) {
+                        prompt.classList.remove('hidden');
+                        prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO DRIVE ${nearVeh.name.toUpperCase()}`;
                     } else {
-                        const nearShop = this.getNearestShop(4.8);
-                        if (nearShop) {
-                            prompt.classList.remove('hidden');
-                            prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO BREAK INTO ${nearShop.name}`;
-                        } else if (nearVeh) {
-                            prompt.classList.remove('hidden');
-                            prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO DRIVE ${nearVeh.name.toUpperCase()}`;
-                        } else {
-                            prompt.classList.add('hidden');
-                        }
+                        prompt.classList.add('hidden');
                     }
 
                 } else {
@@ -3050,7 +3271,7 @@ const Terrain = {
 
                 /* -------- POLICE AI PURSUIT -------- */
                 for (const cop of World.policeCars) {
-                    if (this.activeShop || cop === this.player.inVehicle) continue;
+                    if (cop === this.player.inVehicle) continue;
                     const dx = this.player.pos.x - cop.mesh.position.x;
                     const dz = this.player.pos.z - cop.mesh.position.z;
                     const dist = Math.hypot(dx, dz);
@@ -3113,6 +3334,9 @@ const Terrain = {
                         this.completeCurrentMission();
                     }
                 }
+
+                NPCs.update(dt);
+                Heist.update(dt);
 
                 /* -------- SMOOTH 360° POINTER-LOCK ORBIT CAMERA -------- */
                 const baseDist = this.player.inVehicle ? this.cameraDistance + 3.5 : this.cameraDistance;
@@ -3197,6 +3421,20 @@ const Terrain = {
                 ctx.translate(cx, cy);
                 ctx.rotate(Game.player.rotY);
 
+                if (NPCs.ready) {
+                    ctx.fillStyle = 'rgba(226,232,240,0.7)';
+                    for (let i = 0; i < NPCs.active; i++) {
+                        const n = NPCs.list[i], nx = (n.x - Game.player.pos.x) * scale, ny = (n.z - Game.player.pos.z) * scale;
+                        if (Math.abs(nx) > 120 || Math.abs(ny) > 120) continue;
+                        ctx.fillRect(nx - 1, ny - 1, 2, 2);
+                    }
+                }
+                for (const s of Heist.shops) {
+                    const sx3 = (s.fx - Game.player.pos.x) * scale, sy3 = (s.cz - Game.player.pos.z) * scale;
+                    if (Math.abs(sx3) > 120 || Math.abs(sy3) > 120) continue;
+                    ctx.fillStyle = s.state === 'closed' ? '#ff4fa3' : s.state === 'broken' ? '#ffb347' : '#64748b';
+                    ctx.beginPath(); ctx.arc(sx3, sy3, 3.4, 0, Math.PI * 2); ctx.fill();
+                }
                 if (Terrain.ready && Settings.v.radarTerrain) {
                     const px = Game.player.pos.x, pz = Game.player.pos.z, st = 10;
                     for (let oy = -130; oy <= 130; oy += st) {
@@ -3289,6 +3527,35 @@ const Terrain = {
 
             mode: null,
 
+            shop: null, shopMsg: '',
+            openShop(s) {
+                const overlay = document.getElementById('modal-overlay');
+                if (!overlay.classList.contains('hidden')) return;
+                Game.exitLock();
+                Game.paused = true;
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                this.mode = 'shop'; this.shop = s; this.shopMsg = '';
+                this.renderShop();
+            },
+            renderShop() {
+                const s = this.shop; if (!s) return;
+                document.getElementById('modal-title').textContent = `🛍️ ${s.name}`;
+                const items = Heist.menu(s.name);
+                const msg = this.shopMsg ? `<span class="ml-3 text-pink-300">${this.shopMsg}</span>` : '';
+                document.getElementById('modal-body').innerHTML = `
+                    <div class="text-xs text-slate-300 mb-3">Your cash: <b class="text-emerald-300">₹${Game.cash.toLocaleString('en-IN')}</b>${msg}</div>
+                    <div class="space-y-2">` + items.map((it, i) => {
+                        const can = Game.cash >= it.p;
+                        return `<div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3"><span class="text-2xl">${it.i}</span>
+                                <div><div class="text-sm font-bold text-white">${it.n}</div><div class="text-[11px] text-slate-300">${it.d}</div></div></div>
+                            <button onclick="Heist.buy(${i})" class="shrink-0 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wider ${can ? 'bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] cursor-pointer' : 'bg-white/10 text-white/40 cursor-not-allowed'}">₹${it.p.toLocaleString('en-IN')}</button>
+                        </div>`;
+                    }).join('') + `</div>
+                    <div class="text-[10px] text-slate-500 mt-3">Tip: hold [G] at the register to rob the place instead — but expect police!</div>`;
+            },
+
             renderSettings() {
                 this.mode = 'settings';
                 const S = Settings, v = S.v;
@@ -3327,6 +3594,7 @@ const Terrain = {
                         ${row('Shadows', 'Sun shadows follow you. Off is much faster.', seg('shadows', [['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM'], ['high', 'HIGH']]))}
                         ${row('View distance', 'How far you can see. Shorter = faster, hazier.', seg('viewDist', [['short', 'SHORT'], ['medium', 'MEDIUM'], ['long', 'LONG'], ['max', 'MAX']]))}
                         ${row('Trees & rocks', 'Amount of vegetation and boulders.', seg('trees', [[0, 'NONE'], [0.25, '25%'], [0.5, '50%'], [1, '100%']]))}
+                        ${row('Pedestrians', 'How many people walk the streets.', seg('npcs', [[0, 'NONE'], [0.3, 'FEW'], [0.6, 'SOME'], [1, 'BUSY']]))}
 
                         ${head('EFFECTS')}
                         ${tog('effects', 'Film grain & vignette', 'Cinematic overlay on the whole screen.')}
@@ -3395,7 +3663,7 @@ const Terrain = {
                     body.innerHTML = `
                         <div class="space-y-3 text-xs sm:text-sm text-slate-300">
                             <p><strong class="text-amber-300">WASD / Arrows:</strong> Walk, Sprint (+Shift) or Drive Vehicles</p>
-                            <p><strong class="text-cyan-300">F Key:</strong> Break into named shops, grab cash from the register, exit shops, or enter / exit vehicles</p>
+                            <p><strong class="text-cyan-300">F Key:</strong> Enter / Exit Auto-Rickshaws, Taxis, Supercars & Police Jeeps</p>
                             <p><strong class="text-fuchsia-300">H Key:</strong> Blast Indian Multi-Tone Horn ("Horn OK Please!")</p>
                             <p><strong class="text-emerald-300">C Key:</strong> Drink Cutting Chai to restore Health & Stamina</p>
                             <p><strong class="text-rose-300">E / Left Click:</strong> Swing Cricket Bat (causes chaos & attracts Police!)</p>
@@ -3408,6 +3676,7 @@ const Terrain = {
 
             closeModals() {
                 this.mode = null;
+                this.shop = null;
                 const overlay = document.getElementById('modal-overlay');
                 overlay.classList.add('hidden');
                 overlay.classList.remove('flex');
@@ -3463,7 +3732,7 @@ const Terrain = {
             if (!Game.started || Game.paused) return;
 
             if (e.code === 'KeyF') {
-                Game.interact();
+                if (!e.repeat && !Heist.pressF()) Game.toggleEnterExitVehicle();
             } else if (e.code === 'KeyH') {
                 if (Game.player.inVehicle) {
                     SoundEngine.playIndianHorn(Game.player.inVehicle.type === 'rickshaw');
@@ -3500,6 +3769,7 @@ const Terrain = {
             if (Game.player.inVehicle) return;
             Game.player.batSwingTimer = 0.35;
             SoundEngine.playPunch();
+            NPCs.batHit();
 
             // Check if hitting a nearby police car or vehicle to trigger Wanted Stars
             for (const v of World.vehicles) {
