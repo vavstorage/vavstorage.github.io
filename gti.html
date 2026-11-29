@@ -1,0 +1,3523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GRAND THEFT INDIA // Naya Mumbai</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #090612;
+            font-family: 'Chakra Petch', sans-serif;
+            color: #ffffff;
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+        .font-gta {
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 0.06em;
+        }
+        .gta-shadow {
+            text-shadow: 2px 2px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 0 4px 12px rgba(0,0,0,0.85);
+        }
+        .vice-gradient {
+            background: linear-gradient(135deg, #ff9933 0%, #ff2a85 50%, #00f3ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        @keyframes starPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px #ff2a55); }
+            50% { transform: scale(1.22); filter: drop-shadow(0 0 14px #00d9ff); }
+        }
+        .star-active {
+            color: #ffdd00;
+            animation: starPulse 0.65s infinite alternate;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(10, 10, 20, 0.8); }
+        ::-webkit-scrollbar-thumb { background: #ff2a85; border-radius: 4px; }
+
+        /* ===== GTA VI-STYLE VISUAL LAYER ===== */
+        body, html { font-family: 'Inter', 'Chakra Petch', sans-serif; background-color: #12061f; }
+        .gta-shadow { text-shadow: 0 2px 12px rgba(0,0,0,0.55), 0 0 2px rgba(0,0,0,0.6); }
+        .vice-gradient {
+            background: linear-gradient(180deg, #ffe27a 0%, #ff9a3d 32%, #ff3d97 68%, #b44cff 100%);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        @keyframes starPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px #ff4fa3); }
+            50% { transform: scale(1.18); filter: drop-shadow(0 0 12px #ff9a3d); }
+        }
+        .star-active { color: #ffffff; animation: starPulse 0.7s infinite alternate; }
+        #cine-overlay {
+            position: fixed; inset: 0; z-index: 5; pointer-events: none;
+            background:
+              radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 52%, rgba(24,4,48,0.62) 100%),
+              linear-gradient(180deg, rgba(255,130,90,0.07) 0%, rgba(160,60,220,0.10) 100%);
+        }
+        #cine-overlay::after {
+            content: ''; position: absolute; inset: -50%;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+            opacity: 0.07; mix-blend-mode: overlay; animation: grain 0.9s steps(6) infinite;
+        }
+        @keyframes grain {
+            0% { transform: translate(0,0); } 20% { transform: translate(-3%,2%); }
+            40% { transform: translate(2%,-3%); } 60% { transform: translate(-2%,-1%); }
+            80% { transform: translate(3%,3%); } 100% { transform: translate(0,0); }
+        }
+        .glass { background: rgba(18,6,34,0.38); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+                 border: 1px solid rgba(255,255,255,0.18); }
+        .bar-track { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.22); overflow: hidden; }
+        .title-btn { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.12em; }
+        @keyframes floatSun { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Viewport -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Cinematic grade, vignette & film grain -->
+    <div id="cine-overlay"></div>
+    <div id="fps-counter" class="fixed top-2 left-2 z-20 hidden px-2 py-0.5 rounded bg-black/55 text-[11px] font-mono text-emerald-300 pointer-events-none"></div>
+
+    <!-- ==================== IN-GAME HUD (GTA VI style) ==================== -->
+    <div id="hud-layer" class="fixed inset-0 pointer-events-none z-10 hidden">
+
+        <!-- BOTTOM LEFT: Minimap, health & radio -->
+        <div class="absolute bottom-5 left-5 flex flex-col items-start gap-2.5">
+            <div id="radio-hud" class="glass rounded-full px-3.5 py-1.5 flex items-center gap-2.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse"></span>
+                <div class="leading-tight">
+                    <div id="radio-station-name" class="text-[11px] font-extrabold text-white tracking-[0.16em]">RADIO MIRCHI 98.3 FM</div>
+                    <div id="radio-track-name" class="text-[10px] text-pink-200/90">Desi Synthwave Beats [R to Tune]</div>
+                </div>
+            </div>
+
+            <div class="flex items-end gap-3">
+                <div class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full p-[3px] shadow-[0_10px_34px_rgba(0,0,0,0.55)]"
+                     style="background: conic-gradient(from 200deg, #ffe27a, #ff7a4d, #ff3d97, #b44cff, #ffe27a);">
+                    <div class="relative w-full h-full rounded-full overflow-hidden bg-[#1a0f2e]">
+                        <canvas id="radar-canvas" width="180" height="180" class="w-full h-full block"></canvas>
+                        <div class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-white gta-shadow">N</div>
+                    </div>
+                </div>
+                <div class="w-24 sm:w-28 pb-2 space-y-2">
+                    <div>
+                        <div class="text-[9px] font-bold tracking-[0.2em] text-white/70 mb-1">HEALTH</div>
+                        <div class="bar-track"><div id="hud-health-bar" class="h-full rounded-full transition-all duration-200" style="width:100%; background: linear-gradient(90deg,#ff3d6e,#ff9a8a);"></div></div>
+                    </div>
+                    <div>
+                        <div class="text-[9px] font-bold tracking-[0.2em] text-white/70 mb-1">STAMINA</div>
+                        <div class="bar-track"><div id="hud-stamina-bar" class="h-full rounded-full transition-all duration-150" style="width:100%; background: linear-gradient(90deg,#ffb347,#5ff0e6);"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP RIGHT: Time, cash, wanted, weapon -->
+        <div class="absolute top-5 right-6 flex flex-col items-end gap-1">
+            <div class="flex items-center gap-2 pointer-events-auto mb-1">
+                <button onclick="UI.toggleMenu('achievements')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest transition flex items-center gap-1.5">
+                    <span>ACHIEVEMENTS</span>
+                    <span id="hud-ach-count" class="bg-white text-black px-1.5 rounded-full text-[10px] font-extrabold">0/10</span>
+                </button>
+                <button onclick="UI.toggleMenu('settings')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest" title="Settings">⚙</button>
+                <button onclick="UI.toggleMenu('pause')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest">ESC</button>
+            </div>
+
+            <div id="hud-clock" class="font-gta text-xl sm:text-2xl text-white/85 gta-shadow leading-none">18:30</div>
+            <div id="hud-cash" class="font-gta text-4xl sm:text-5xl text-white gta-shadow leading-none" style="letter-spacing:0.05em;">₹ 2,500</div>
+
+            <div id="wanted-stars" class="flex items-center gap-1.5 text-xl sm:text-2xl mt-1 gta-shadow">
+                <span class="text-white/25">★</span><span class="text-white/25">★</span><span class="text-white/25">★</span><span class="text-white/25">★</span><span class="text-white/25">★</span>
+            </div>
+
+            <div class="mt-1.5 text-right">
+                <div id="hud-mode-label" class="text-[10px] text-pink-200 font-bold uppercase tracking-[0.22em] gta-shadow">ON FOOT // EQUIPPED</div>
+                <div id="hud-weapon-speed" class="font-gta text-2xl text-white tracking-wider gta-shadow">🏏 CRICKET BAT [1/2]</div>
+            </div>
+        </div>
+
+        <!-- CENTER TOP: Mission / stunt banner -->
+        <div id="center-banner" class="absolute top-24 left-1/2 -translate-x-1/2 text-center pointer-events-none transition-all duration-300 opacity-0 scale-90">
+            <div id="banner-title" class="font-gta text-5xl sm:text-7xl text-white tracking-[0.12em]" style="text-shadow: 0 0 24px #ff3d97, 0 0 48px #ff9a3d, 0 4px 14px rgba(0,0,0,.6);">MISSION PASSED!</div>
+            <div id="banner-sub" class="font-gta text-2xl sm:text-3xl text-amber-200 gta-shadow tracking-widest">+ ₹2,500</div>
+        </div>
+
+        <!-- BOTTOM CENTER: Subtitles & objective -->
+        <div class="absolute bottom-52 sm:bottom-8 left-1/2 -translate-x-1/2 w-[92%] sm:w-[calc(100%-30rem)] max-w-xl flex flex-col items-center gap-2.5">
+            <div id="subtitle-box" class="hidden text-center px-5 py-2 rounded-2xl" style="background: linear-gradient(180deg, rgba(10,2,24,0.15), rgba(10,2,24,0.55));">
+                <span id="subtitle-speaker" class="text-[11px] font-extrabold text-pink-300 uppercase tracking-[0.2em] block">MAMA BHAI</span>
+                <span id="subtitle-text" class="text-sm sm:text-base text-white font-semibold gta-shadow">"Welcome to Naya Mumbai, Raju! Hop into that Yellow-Black Auto-Rickshaw!"</span>
+            </div>
+
+            <div class="glass rounded-full px-5 py-2 flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+                <span id="hud-objective" class="text-xs sm:text-sm font-semibold text-white tracking-wide">
+                    CHAPTER 1: Enter the Yellow-Black Auto-Rickshaw near Mama's Chai Tapri
+                </span>
+            </div>
+        </div>
+
+        <!-- BOTTOM RIGHT: Controls -->
+        <div class="absolute bottom-5 right-5 flex flex-col items-end gap-2">
+            <div class="glass hidden md:block rounded-2xl px-4 py-3 text-[11px] text-white/85 leading-relaxed text-right">
+                <div><b class="text-amber-200">WASD</b> Move / Drive</div>
+                <div><b class="text-cyan-200">F</b> Break in / Rob / Exit / Vehicle</div>
+                <div><b class="text-pink-200">H</b> Horn</div>
+                <div><b class="text-emerald-200">SPACE</b> Jump / Drift</div>
+                <div><b class="text-rose-200">LMB / E</b> Swing Bat</div>
+                <div><b class="text-amber-200">C</b> Chai &nbsp;·&nbsp; <b class="text-cyan-200">R</b> Radio &nbsp;·&nbsp; <b class="text-white">TAB</b> Trophies</div>
+            </div>
+            <span id="pointer-lock-badge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-bold">🖱️ CLICK SCREEN TO LOCK MOUSE</span>
+        </div>
+
+        <!-- Context prompt -->
+        <div id="interact-prompt" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-14 glass rounded-full px-5 py-2 text-xs sm:text-sm font-bold text-white tracking-widest shadow-[0_0_30px_rgba(255,61,151,0.35)]">
+            PRESS <span class="text-amber-300">[F]</span> TO DRIVE AUTO-RICKSHAW
+        </div>
+    </div>
+
+    <!-- ==================== ACHIEVEMENT TOAST CONTAINER ==================== -->
+    <div id="achievement-toasts" class="fixed top-24 left-4 z-40 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+
+    <!-- ==================== START / TITLE OVERLAY ==================== -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex flex-col items-center justify-center p-4 overflow-hidden"
+         style="background: linear-gradient(180deg, rgba(34,8,76,0.72) 0%, rgba(150,40,150,0.45) 30%, rgba(255,70,140,0.40) 55%, rgba(255,150,60,0.50) 74%, rgba(16,3,36,0.92) 100%);">
+
+        <div class="absolute left-1/2 -translate-x-1/2 bottom-[17%] w-[44vmin] h-[44vmin] rounded-full pointer-events-none"
+             style="background: linear-gradient(180deg,#fff0a0 0%,#ffb347 40%,#ff4f9a 100%); box-shadow: 0 0 120px 40px rgba(255,120,120,0.45); opacity:.92; animation: floatSun 7s ease-in-out infinite;"></div>
+        <div class="absolute inset-x-0 bottom-0 h-[26%] pointer-events-none" style="background: linear-gradient(180deg, rgba(12,2,32,0) 0%, #0c0220 100%);"></div>
+        <svg viewBox="0 0 300 520" class="absolute bottom-0 left-[-40px] h-[62vh] max-h-[560px] pointer-events-none" style="transform: rotate(-4deg);" fill="#0c0220">
+        <path d="M150 520 C164 410 138 300 168 178" stroke="#0c0220" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <path d="M168 178 Q108 108 22 142 Q104 128 168 178Z"/><path d="M168 178 Q120 76 52 62 Q124 94 168 178Z"/>
+        <path d="M168 178 Q176 66 134 18 Q190 74 168 178Z"/><path d="M168 178 Q226 78 292 92 Q222 106 168 178Z"/>
+        <path d="M168 178 Q238 132 288 188 Q222 150 168 178Z"/><path d="M168 178 Q96 176 54 232 Q104 190 168 178Z"/>
+        <path d="M168 178 Q232 186 262 252 Q210 200 168 178Z"/>
+    </svg>
+        <svg viewBox="0 0 300 520" class="absolute bottom-0 right-[-40px] h-[62vh] max-h-[560px] pointer-events-none" style="transform: scaleX(-1) rotate(-4deg);" fill="#0c0220">
+        <path d="M150 520 C164 410 138 300 168 178" stroke="#0c0220" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <path d="M168 178 Q108 108 22 142 Q104 128 168 178Z"/><path d="M168 178 Q120 76 52 62 Q124 94 168 178Z"/>
+        <path d="M168 178 Q176 66 134 18 Q190 74 168 178Z"/><path d="M168 178 Q226 78 292 92 Q222 106 168 178Z"/>
+        <path d="M168 178 Q238 132 288 188 Q222 150 168 178Z"/><path d="M168 178 Q96 176 54 232 Q104 190 168 178Z"/>
+        <path d="M168 178 Q232 186 262 252 Q210 200 168 178Z"/>
+    </svg>
+
+        <div class="relative z-10 text-center max-w-3xl w-full">
+            <div class="text-[11px] sm:text-xs font-bold tracking-[0.5em] text-white/90 gta-shadow mb-2">NAYA MUMBAI EDITION</div>
+            <h1 class="font-gta leading-[0.82] vice-gradient" style="filter: drop-shadow(0 6px 28px rgba(255,61,151,0.55));">
+                <span class="block text-6xl sm:text-8xl">GRAND THEFT</span>
+                <span class="block text-8xl sm:text-[11rem]">INDIA</span>
+            </h1>
+            <p class="mt-5 text-xs sm:text-sm text-white/90 max-w-md mx-auto leading-relaxed gta-shadow">
+                Raju Bhai. Golden-hour streets. Neon rooftops. One city, five chapters, and the whole Mumbai Police on your tail.
+            </p>
+
+            <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button onclick="Game.start()" class="title-btn w-full sm:w-auto px-10 py-3 rounded-full text-2xl text-[#2a0a3a] hover:scale-105 transition cursor-pointer shadow-[0_0_34px_rgba(255,150,80,0.65)]"
+                        style="background: linear-gradient(90deg,#ffe27a,#ff9a5a,#ff5fa2);">PLAY NAYA MUMBAI</button>
+                <button onclick="UI.toggleMenu('achievements')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">
+                    ACHIEVEMENTS (<span id="start-ach-count">0/10</span>)
+                </button>
+                <button onclick="UI.toggleMenu('settings')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">⚙ SETTINGS</button>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[10px] sm:text-[11px] font-bold tracking-[0.25em] text-white/75">
+                <span>AUTO-RICKSHAWS</span><span>·</span><span>5-STAR POLICE</span><span>·</span><span>OPEN TERRAIN &amp; HIGHWAYS</span><span>·</span><span>DAY &amp; NIGHT CYCLE</span><span>·</span><span>10 ACHIEVEMENTS</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ACHIEVEMENTS & PAUSE MODAL ==================== -->
+    <div id="modal-overlay" class="fixed inset-0 z-40 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-[#14082a]/95 border border-white/20 rounded-3xl overflow-hidden shadow-[0_0_60px_rgba(255,61,151,0.3)]">
+            <div class="px-5 py-3.5 bg-gradient-to-r from-orange-400/25 via-pink-500/25 to-purple-500/25 border-b border-white/15 flex items-center justify-between">
+                <h2 id="modal-title" class="font-gta text-2xl sm:text-3xl text-amber-300 tracking-wider">🏆 NAYA MUMBAI ACHIEVEMENTS</h2>
+                <button onclick="UI.closeModals()" class="px-3 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+                    RESUME [ESC]
+                </button>
+            </div>
+            <div id="modal-body" class="p-5 max-h-[72vh] overflow-y-auto space-y-3">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * GRAND THEFT INDIA — FULL 3D OPEN-WORLD ENGINE (THREE.JS + POINTER LOCK)
+         * ============================================================================
+         */
+
+        /* -------------------- 1. PROCEDURAL HIGH-RES TEXTURE GENERATOR -------------------- */
+        const TextureGen = {
+            cache: {},
+
+            finalize(canvas, repeatX = 1, repeatY = 1) {
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(repeatX, repeatY);
+                if (World.renderer) {
+                    tex.anisotropy = World.renderer.capabilities.getMaxAnisotropy();
+                }
+                tex.needsUpdate = true;
+                return tex;
+            },
+
+            createRoadTexture() {
+                if (this.cache.road) return this.cache.road;
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                // Weathered Mumbai asphalt grain
+                ctx.fillStyle = '#191c24';
+                ctx.fillRect(0, 0, 512, 512);
+                for (let i = 0; i < 6500; i++) {
+                    const shade = 20 + Math.floor(Math.random() * 26);
+                    ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 7})`;
+                    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+                }
+
+                // Subtle tire tracks
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                ctx.fillRect(70, 0, 48, 512);
+                ctx.fillRect(160, 0, 48, 512);
+                ctx.fillRect(304, 0, 48, 512);
+                ctx.fillRect(394, 0, 48, 512);
+
+                // Painted white road edge lines
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(14, 0, 8, 512);
+                ctx.fillRect(490, 0, 8, 512);
+
+                // Yellow double dashed divider
+                ctx.fillStyle = '#fbbf24';
+                for (let y = 16; y < 512; y += 64) {
+                    ctx.fillRect(248, y, 6, 36);
+                    ctx.fillRect(258, y, 6, 36);
+                }
+
+                // Cast-iron Mumbai Manhole Cover
+                ctx.beginPath();
+                ctx.arc(135, 256, 22, 0, Math.PI * 2);
+                ctx.fillStyle = '#2c313d';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#0f1218';
+                ctx.stroke();
+
+                this.cache.road = this.finalize(canvas, 1, 18);
+                return this.cache.road;
+            },
+
+            createSidewalkTexture() {
+                if (this.cache.sidewalk) return this.cache.sidewalk;
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(0, 0, 256, 256);
+
+                // Terracotta & Sandstone interlocking paver blocks
+                const tile = 32;
+                for (let y = 0; y < 256; y += tile) {
+                    for (let x = 0; x < 256; x += tile) {
+                        const alt = ((x / tile) + (y / tile)) % 2 === 0;
+                        ctx.fillStyle = alt ? '#64748b' : '#7c5c4c';
+                        ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+                    }
+                }
+                // Yellow/Black Mumbai curb border
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(0, 0, 256, 10);
+                ctx.fillStyle = '#09090b';
+                for (let x = 0; x < 256; x += 32) {
+                    ctx.fillRect(x, 0, 16, 10);
+                }
+
+                this.cache.sidewalk = this.finalize(canvas, 6, 6);
+                return this.cache.sidewalk;
+            },
+
+            createBuildingTexture(baseColor, accentColor, labelText = '') {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+
+                // Concrete & weathered stucco base
+                ctx.fillStyle = baseColor;
+                ctx.fillRect(0, 0, 512, 1024);
+
+                // Horizontal floor ledges & weathered concrete bands
+                for (let y = 0; y < 920; y += 72) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                    ctx.fillRect(0, y, 512, 8);
+                    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                    ctx.fillRect(0, y + 8, 512, 3);
+                }
+
+                // Detailed Mumbai apartment windows with curtains, AC units & balcony railings
+                for (let y = 24; y < 880; y += 72) {
+                    for (let x = 28; x < 460; x += 76) {
+                        const lit = Math.random() > 0.35;
+                        // Window frame
+                        ctx.fillStyle = '#0f172a';
+                        ctx.fillRect(x - 3, y - 3, 50, 48);
+
+                        // Glass / warm curtain glow
+                        if (lit) {
+                            const grad = ctx.createLinearGradient(x, y, x, y + 42);
+                            grad.addColorStop(0, Math.random() > 0.3 ? '#fde68a' : '#67e8f9');
+                            grad.addColorStop(1, '#f59e0b');
+                            ctx.fillStyle = grad;
+                        } else {
+                            ctx.fillStyle = '#162033';
+                        }
+                        ctx.fillRect(x, y, 44, 42);
+
+                        // Window mullions
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(x + 20, y, 4, 42);
+                        ctx.fillRect(x, y + 18, 44, 3);
+
+                        // Occasional window AC box
+                        if (Math.random() > 0.72) {
+                            ctx.fillStyle = '#cbd5e1';
+                            ctx.fillRect(x + 26, y + 26, 16, 12);
+                        }
+                    }
+                }
+
+                // Ground-floor storefront & Bollywood posters
+                ctx.fillStyle = '#090914';
+                ctx.fillRect(0, 895, 512, 129);
+
+                // Colorful painted street posters
+                const posterColors = ['#ff2a85', '#00f3ff', '#ff9933', '#facc15'];
+                for (let px = 18; px < 480; px += 78) {
+                    ctx.fillStyle = posterColors[(px / 78) % posterColors.length];
+                    ctx.fillRect(px, 976, 62, 40);
+                    ctx.fillStyle = '#111';
+                    ctx.fillRect(px + 6, 982, 50, 14);
+                }
+
+                // Glowing Neon Hindi/English Shopfront Sign
+                if (labelText) {
+                    ctx.fillStyle = '#05050c';
+                    ctx.fillRect(16, 904, 480, 64);
+                    ctx.strokeStyle = accentColor;
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(16, 904, 480, 64);
+                    ctx.fillStyle = accentColor;
+                    ctx.font = 'bold 34px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(labelText, 256, 947);
+                }
+
+                return this.finalize(canvas, 1, 1);
+            },
+
+            createBillboardTexture(title, subtitle, bg1, bg2) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createLinearGradient(0, 0, 512, 256);
+                grad.addColorStop(0, bg1);
+                grad.addColorStop(1, bg2);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 256);
+
+                // Sunburst rays
+                ctx.save();
+                ctx.translate(256, 128);
+                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                for (let i = 0; i < 12; i++) {
+                    ctx.rotate(Math.PI / 6);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(-22, -260);
+                    ctx.lineTo(22, -260);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                ctx.strokeStyle = '#ffdd00';
+                ctx.lineWidth = 10;
+                ctx.strokeRect(8, 8, 496, 240);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 46px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, 256, 115);
+
+                ctx.fillStyle = '#ffdd00';
+                ctx.font = 'bold 26px sans-serif';
+                ctx.fillText(subtitle, 256, 175);
+
+                return this.finalize(canvas, 1, 1);
+            },
+
+            createHornOkSign() {
+                if (this.cache.hornOk) return this.cache.hornOk;
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffb300';
+                ctx.fillRect(0, 0, 512, 256);
+
+                // Decorative Indian truck art border
+                ctx.strokeStyle = '#d50000';
+                ctx.lineWidth = 16;
+                ctx.strokeRect(10, 10, 492, 236);
+                ctx.strokeStyle = '#00c853';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(24, 24, 464, 208);
+
+                // Lotus motif
+                ctx.fillStyle = '#ff1744';
+                ctx.beginPath();
+                ctx.arc(256, 54, 18, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#111';
+                ctx.font = 'bold 52px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('HORN OK PLEASE', 256, 134);
+
+                ctx.fillStyle = '#00695c';
+                ctx.font = 'bold 34px sans-serif';
+                ctx.fillText('MERA BHARAT MAHAAN', 256, 198);
+
+                this.cache.hornOk = this.finalize(canvas, 1, 1);
+                return this.cache.hornOk;
+            },
+
+            createVehicleLivery(type) {
+                const key = `veh_${type}`;
+                if (this.cache[key]) return this.cache[key];
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                if (type === 'rickshaw') {
+                    // Glossy Mumbai Yellow-Black metal + meter decal
+                    ctx.fillStyle = '#111827';
+                    ctx.fillRect(0, 0, 512, 512);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(0, 0, 512, 95);
+                    ctx.fillRect(0, 417, 512, 95);
+                    // Green CNG stripe
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(0, 236, 512, 40);
+                } else if (type === 'taxi') {
+                    // Kaali-Peeli checkered taxi livery
+                    ctx.fillStyle = '#eab308';
+                    ctx.fillRect(0, 0, 512, 512);
+                    for (let x = 0; x < 512; x += 32) {
+                        ctx.fillStyle = (x / 32) % 2 === 0 ? '#09090b' : '#ffffff';
+                        ctx.fillRect(x, 220, 32, 32);
+                        ctx.fillRect(x, 252, 32, 32);
+                    }
+                } else if (type === 'police') {
+                    // Mumbai Police White + Navy + Red/Blue Insignia
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(0, 0, 512, 512);
+                    ctx.fillStyle = '#1e3a8a';
+                    ctx.fillRect(0, 190, 512, 132);
+                    ctx.fillStyle = '#dc2626';
+                    ctx.fillRect(0, 175, 512, 15);
+                    ctx.fillRect(0, 322, 512, 15);
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 42px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('MUMBAI POLICE', 256, 270);
+                } else {
+                    // Bollywood GT Supercar metallic magenta + cyan racing stripes
+                    const grad = ctx.createLinearGradient(0, 0, 512, 512);
+                    grad.addColorStop(0, '#ff2a85');
+                    grad.addColorStop(1, '#7e22ce');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, 512, 512);
+                    ctx.fillStyle = '#00f3ff';
+                    ctx.fillRect(216, 0, 28, 512);
+                    ctx.fillRect(268, 0, 28, 512);
+                }
+
+                this.cache[key] = this.finalize(canvas, 1, 1);
+                return this.cache[key];
+            },
+
+            createStoneArchTexture() {
+                if (this.cache.stone) return this.cache.stone;
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(0, 0, 256, 256);
+
+                // Carved basalt stone blocks
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 3;
+                for (let y = 0; y < 256; y += 32) {
+                    const offset = (y / 32) % 2 === 0 ? 0 : 32;
+                    for (let x = -32; x < 256; x += 64) {
+                        ctx.fillStyle = Math.random() > 0.5 ? '#c26d1f' : '#a85512';
+                        ctx.fillRect(x + offset, y, 64, 32);
+                        ctx.strokeRect(x + offset, y, 64, 32);
+                    }
+                }
+                this.cache.stone = this.finalize(canvas, 2, 3);
+                return this.cache.stone;
+            },
+
+            createHeroShirtTexture() {
+                if (this.cache.shirt) return this.cache.shirt;
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ff2a85';
+                ctx.fillRect(0, 0, 256, 256);
+
+                // Tropical palm & marigold floral print
+                const colors = ['#facc15', '#00f3ff', '#10b981', '#ff9933'];
+                for (let i = 0; i < 45; i++) {
+                    ctx.fillStyle = colors[i % colors.length];
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // Shirt buttons
+                ctx.fillStyle = '#ffffff';
+                for (let y = 24; y < 240; y += 36) {
+                    ctx.beginPath();
+                    ctx.arc(128, y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                this.cache.shirt = this.finalize(canvas, 1, 1);
+                return this.cache.shirt;
+            },
+
+            createWaterTexture() {
+                if (this.cache.water) return this.cache.water;
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#06324d';
+                ctx.fillRect(0, 0, 256, 256);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+                ctx.lineWidth = 2;
+                for (let y = 12; y < 256; y += 24) {
+                    ctx.beginPath();
+                    for (let x = 0; x <= 256; x += 16) {
+                        ctx.lineTo(x, y + Math.sin(x * 0.1) * 4);
+                    }
+                    ctx.stroke();
+                }
+                this.cache.water = this.finalize(canvas, 28, 28);
+                return this.cache.water;
+            },
+
+            createBarkTexture() {
+                if (this.cache.bark) return this.cache.bark;
+                const canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#6b3410';
+                ctx.fillRect(0, 0, 128, 256);
+                ctx.fillStyle = '#451a03';
+                for (let y = 0; y < 256; y += 14) {
+                    ctx.fillRect(0, y, 128, 4);
+                }
+                this.cache.bark = this.finalize(canvas, 1, 4);
+                return this.cache.bark;
+            }
+        };
+
+        /* -------------------- 2. WEB AUDIO SYNTHESIZER & DESI RADIO -------------------- */
+        const SoundEngine = {
+            ctx: null,
+            muted: false,
+            radioStation: 0, // 0: Radio Mirchi (Desi Synth), 1: Mumbai Lo-Fi, 2: OFF
+            beatInterval: null,
+            sirenInterval: null,
+            step: 0,
+
+            stations: [
+                { name: 'RADIO MIRCHI 98.3 FM', track: 'Desi Synthwave & Bhangra Bass [R]' },
+                { name: 'BOMBAY NIGHTS 104.8 FM', track: 'Monsoon Chill & Sitar Pulse [R]' },
+                { name: 'RADIO OFF', track: 'Street Ambience Only [R to Turn On]' }
+            ],
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.startRadioLoop();
+                this.startSirenLoop();
+            },
+
+            resume() {
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            cycleRadio() {
+                this.init();
+                this.resume();
+                this.radioStation = (this.radioStation + 1) % this.stations.length;
+                const st = this.stations[this.radioStation];
+                document.getElementById('radio-station-name').textContent = st.name;
+                document.getElementById('radio-track-name').textContent = st.track;
+                this.playTone(620, 0.06, 'sine', 0.08);
+            },
+
+            playTone(freq, dur = 0.1, type = 'sine', vol = 0.1, delay = 0) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur);
+            },
+
+            // Classic Indian Multi-Tone "Pom-Pom-Pee-Pee" Auto/Truck Horn
+            playIndianHorn(isRickshaw = true) {
+                this.init();
+                this.resume();
+                if (isRickshaw) {
+                    this.playTone(440, 0.11, 'sawtooth', 0.14, 0);
+                    this.playTone(554, 0.11, 'sawtooth', 0.14, 0.13);
+                    this.playTone(659, 0.18, 'sawtooth', 0.15, 0.26);
+                } else {
+                    this.playTone(330, 0.14, 'square', 0.13, 0);
+                    this.playTone(415, 0.22, 'square', 0.13, 0.16);
+                }
+            },
+
+            playPunch() {
+                this.init();
+                this.resume();
+                this.playTone(130, 0.12, 'triangle', 0.18);
+                this.playTone(85, 0.14, 'sawtooth', 0.14, 0.03);
+            },
+
+            playCash() {
+                this.init();
+                this.resume();
+                this.playTone(987.77, 0.09, 'sine', 0.12, 0);
+                this.playTone(1318.51, 0.22, 'sine', 0.14, 0.08);
+            },
+
+            playAchievement() {
+                this.init();
+                this.resume();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => this.playTone(n, 0.18, 'triangle', 0.14, i * 0.09));
+            },
+
+            playMissionPassed() {
+                this.init();
+                this.resume();
+                const notes = [440, 554.37, 659.25, 880, 659.25, 880];
+                notes.forEach((n, i) => this.playTone(n, 0.22, 'sawtooth', 0.12, i * 0.12));
+            },
+
+            startRadioLoop() {
+                if (this.beatInterval) return;
+                // Dholak / Desi Synthwave groove
+                const mirchiScale = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66]; // D Dorian / Kafi Raga feel
+                const lofiScale = [130.81, 155.56, 196.00, 233.08, 261.63];
+
+                this.beatInterval = setInterval(() => {
+                    if (this.muted || !this.ctx || Game.paused || !Game.started) return;
+                    if (this.radioStation === 2) return;
+
+                    const s = this.step % 8;
+                    if (this.radioStation === 0) {
+                        // Upbeat Bhangra / Synthwave pulse
+                        if (s === 0 || s === 3 || s === 4 || s === 6) {
+                            this.playTone(75, 0.11, 'sine', 0.06); // Dhol kick
+                        }
+                        if (s % 2 === 0) {
+                            const note = mirchiScale[(this.step * 3) % mirchiScale.length];
+                            this.playTone(note * 2, 0.14, 'triangle', 0.032);
+                        }
+                    } else {
+                        // Chill Bombay Nights
+                        if (s === 0 || s === 4) {
+                            this.playTone(65, 0.18, 'sine', 0.045);
+                        }
+                        if (s === 2 || s === 6) {
+                            const note = lofiScale[this.step % lofiScale.length];
+                            this.playTone(note * 2, 0.28, 'sine', 0.03);
+                        }
+                    }
+                    this.step++;
+                }, 190);
+            },
+
+            startSirenLoop() {
+                let high = false;
+                this.sirenInterval = setInterval(() => {
+                    if (this.muted || !this.ctx || Game.paused || !Game.started) return;
+                    if (Game.wantedLevel > 0) {
+                        high = !high;
+                        this.playTone(high ? 780 : 580, 0.34, 'sine', 0.045);
+                    }
+                }, 380);
+            }
+        };
+
+        /* -------------------- 3. ACHIEVEMENTS SYSTEM -------------------- */
+        const ACHIEVEMENTS_LIST = [
+            { id: 'welcome', title: 'Welcome to Naya Mumbai', desc: 'Begin your hustle on the streets of Naya Mumbai.', reward: 500, icon: '🌴' },
+            { id: 'horn_ok', title: 'Horn OK Please!', desc: 'Blast your vehicle horn 10 times in traffic.', reward: 750, icon: '📯' },
+            { id: 'tuktuk_king', title: 'Tuk-Tuk Drift King', desc: 'Push a Yellow-Black Auto-Rickshaw to top speed.', reward: 1000, icon: '🛺' },
+            { id: 'chai_lover', title: 'Chai Pe Charcha', desc: 'Drink hot cutting chai [C] to restore health.', reward: 500, icon: '☕' },
+            { id: 'most_wanted', title: 'Most Wanted Bhai', desc: 'Reach a 3-Star Police Wanted Level.', reward: 1500, icon: '🚨' },
+            { id: 'great_escape', title: 'Hawa Hawai Escape', desc: 'Successfully evade a police pursuit.', reward: 2000, icon: '🕶️' },
+            { id: 'stunt_master', title: 'Bollywood Stuntman', desc: 'Launch off a stunt ramp across Naya Mumbai.', reward: 1200, icon: '🔥' },
+            { id: 'crorepati', title: 'Lakhpati Hustler', desc: 'Accumulate ₹15,000 in cash.', reward: 2500, icon: '💰' },
+            { id: 'mango_hunter', title: 'Alphonso Collector', desc: 'Collect 3 Golden Mangoes hidden in the city.', reward: 1500, icon: '🥭' },
+            { id: 'king_mumbai', title: 'King of Naya Mumbai', desc: 'Complete all 5 Storyline Missions.', reward: 10000, icon: '👑' }
+        ];
+
+        const Achievements = {
+            unlocked: [],
+            counters: { horns: 0, mangoes: 0, stunts: 0 },
+
+            load() {
+                try {
+                    const saved = localStorage.getItem('gti_achievements_v1');
+                    if (saved) this.unlocked = JSON.parse(saved);
+                } catch (e) {}
+                this.updateBadges();
+            },
+
+            save() {
+                try {
+                    localStorage.setItem('gti_achievements_v1', JSON.stringify(this.unlocked));
+                } catch (e) {}
+                this.updateBadges();
+            },
+
+            unlock(id) {
+                if (this.unlocked.includes(id)) return;
+                const ach = ACHIEVEMENTS_LIST.find(a => a.id === id);
+                if (!ach) return;
+
+                this.unlocked.push(id);
+                this.save();
+                Game.addCash(ach.reward, false);
+                SoundEngine.playAchievement();
+                this.showToast(ach);
+            },
+
+            updateBadges() {
+                const text = `${this.unlocked.length}/${ACHIEVEMENTS_LIST.length}`;
+                const el1 = document.getElementById('hud-ach-count');
+                const el2 = document.getElementById('start-ach-count');
+                if (el1) el1.textContent = text;
+                if (el2) el2.textContent = text;
+            },
+
+            showToast(ach) {
+                const container = document.getElementById('achievement-toasts');
+                const toast = document.createElement('div');
+                toast.className = 'toast-enter bg-slate-950/95 border-l-4 border-amber-400 rounded-r-xl p-3 shadow-[0_8px_25px_rgba(0,0,0,0.9)] flex items-center gap-3 pointer-events-none';
+                toast.innerHTML = `
+                    <div class="text-2xl">${ach.icon}</div>
+                    <div>
+                        <div class="text-[10px] font-bold text-amber-400 uppercase tracking-widest">ACHIEVEMENT UNLOCKED (+₹${ach.reward})</div>
+                        <div class="text-xs font-extrabold text-white">${ach.title}</div>
+                        <div class="text-[10px] text-slate-300">${ach.desc}</div>
+                    </div>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.4s';
+                    setTimeout(() => toast.remove(), 400);
+                }, 4200);
+            }
+        };
+
+        /* -------------------- 4. 5-CHAPTER STORYLINE CAMPAIGN -------------------- */
+        const STORY_MISSIONS = [
+            {
+                chapter: 1,
+                title: 'CHAPTER 1: FRESH OFF THE TRAIN',
+                speaker: 'MAMA BHAI',
+                dialogue: '"Naya Mumbai welcomes you, Raju! Step into the golden beacon at Victoria Station Plaza, then hop into your starter Auto-Rickshaw."',
+                objective: 'Reach the glowing Mission Marker at Victoria Plaza',
+                target: { x: 0, z: 32 },
+                reward: 1500
+            },
+            {
+                chapter: 2,
+                title: 'CHAPTER 2: MIDNIGHT MASALA RUN',
+                speaker: 'SPICE KING SHARMA',
+                dialogue: '"Raju, rival syndicates blocked the main bridge! Deliver the secret saffron shipment to Marine Drive Pier!"',
+                objective: 'Drive to Marine Drive Pier (Southwest Beacon)',
+                target: { x: -115, z: 115 },
+                reward: 3000
+            },
+            {
+                chapter: 3,
+                title: 'CHAPTER 3: KHAKI HEAT',
+                speaker: 'INSPECTOR RATHORE (RADIO)',
+                dialogue: '"Attention all units! Suspect Raju Bhai spotted near Juhu Bazaar! Move in!" — Outrun the cops or reach the Safehouse!',
+                objective: 'Shake off the Police or reach the East Alley Safehouse',
+                target: { x: 120, z: -40 },
+                wantedTrigger: 2,
+                reward: 4500
+            },
+            {
+                chapter: 4,
+                title: 'CHAPTER 4: BOLLYWOOD DIAMOND HEIST',
+                speaker: 'SIMRAN (FIXER)',
+                dialogue: '"The Kohinoor Replica is stored at Film City North! Grab the briefcase before the studio locks down!"',
+                objective: 'Infiltrate Film City North & collect the Diamond Case',
+                target: { x: -40, z: -135 },
+                wantedTrigger: 3,
+                reward: 6500
+            },
+            {
+                chapter: 5,
+                title: 'CHAPTER 5: KING OF NAYA MUMBAI',
+                speaker: 'RAJU BHAI',
+                dialogue: '"The whole city is watching. One final sprint to the Antilia Sky-Tower Plaza to claim the crown of Naya Mumbai!"',
+                objective: 'Reach the Grand Sky-Tower Beacon to become Don!',
+                target: { x: 115, z: 115 },
+                reward: 12000
+            }
+        ];
+
+        /* -------------------- 5. THREE.JS 3D WORLD & ENTITIES -------------------- */
+/* ===== Terrain core: pure maths (no THREE) ===== */
+const TerrainCore = (function () {
+    'use strict';
+    const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+    function mulberry32(a) {
+        return function () {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    function makeNoise(rand) {
+        const perm = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) perm[i] = i;
+        for (let i = 255; i > 0; i--) { const j = (rand() * (i + 1)) | 0; const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+        const p = new Uint8Array(512);
+        for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+        const GX = [1, -1, 1, -1, 1, -1, 0, 0], GY = [1, 1, -1, -1, 0, 0, 1, -1];
+        return function (x, y) {
+            const xi = Math.floor(x), yi = Math.floor(y), X = xi & 255, Y = yi & 255, xf = x - xi, yf = y - yi;
+            const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+            const a = p[p[X] + Y] & 7, b = p[p[X + 1] + Y] & 7, c = p[p[X] + Y + 1] & 7, d = p[p[X + 1] + Y + 1] & 7;
+            const n00 = GX[a] * xf + GY[a] * yf, n10 = GX[b] * (xf - 1) + GY[b] * yf;
+            const n01 = GX[c] * xf + GY[c] * (yf - 1), n11 = GX[d] * (xf - 1) + GY[d] * (yf - 1);
+            const x1 = n00 + (n10 - n00) * u, x2 = n01 + (n11 - n01) * u;
+            return x1 + (x2 - x1) * v;
+        };
+    }
+    function fbm(n, x, y, oct, gain, lac) {
+        let a = 1, f = 1, s = 0, t = 0;
+        for (let o = 0; o < oct; o++) { s += a * n(x * f, y * f); t += a; a *= gain; f *= lac; }
+        return s / t;
+    }
+    function ridged(n, x, y, oct, gain, lac) {
+        let a = 1, f = 1, s = 0, t = 0, w = 1;
+        for (let o = 0; o < oct; o++) {
+            let v = 1 - Math.abs(n(x * f, y * f)); v *= v; v *= w;
+            w = clamp(v * 2, 0, 1); s += v * a; t += a; a *= gain; f *= lac;
+        }
+        return s / t;
+    }
+
+    function create(opts) {
+        opts = opts || {};
+        const N = opts.res || 513, HALF = opts.half || 800, CITY = opts.city || 180;
+        const SEED = opts.seed || 20261128;
+        const cs = (HALF * 2) / (N - 1);
+        const rand = mulberry32(SEED);
+        const nA = makeNoise(rand), nB = makeNoise(rand), nW = makeNoise(rand), nC = makeNoise(rand), nF = makeNoise(rand), nI = makeNoise(rand);
+
+        const ISLANDS = [
+            { x: -400, z: -90, r: 150, h: 40 }, { x: -260, z: 430, r: 120, h: 28 },
+            { x: 300, z: 500, r: 110, h: 34 }, { x: -590, z: 300, r: 160, h: 58 },
+            { x: -600, z: -430, r: 180, h: 76 }, { x: 80, z: 640, r: 90, h: 20 }
+        ];
+
+        function rawHeight(x, z) {
+            const u = x / HALF, v = z / HALF;
+            const wx = u + 0.30 * nW(u * 1.6 + 3.1, v * 1.6 - 1.7), wz = v + 0.30 * nW(u * 1.6 - 5.2, v * 1.6 + 2.4);
+            const dirv = 0.66 * wx - 0.55 * wz;
+            const cont = dirv + 0.26 * fbm(nA, wx * 2.4, wz * 2.4, 5, 0.5, 2.0) - 0.02;
+            let h;
+            if (cont < 0) {
+                h = 0.1 - 60 * smooth(0, 0.4, -cont);
+            } else {
+                const base = 0.1 + 1.8 * smooth(0, 0.06, cont);
+                const plain = 4 * smooth(0.04, 0.3, cont);
+                const hillMask = smooth(0.12, 0.5, cont);
+                const hills = 30 * hillMask * (0.55 + 0.45 * fbm(nC, wx * 5.5 + 9, wz * 5.5 - 4, 5, 0.5, 2.0));
+                const mtn = 175 * smooth(0.34, 0.85, cont) * ridged(nB, wx * 3.0, wz * 3.0, 6, 0.5, 2.0);
+                const rough = 7 * smooth(0.05, 0.4, cont) * fbm(nF, x * 0.016, z * 0.016, 5, 0.5, 2.0);
+                h = base + plain + hills + mtn + rough;
+            }
+            for (const I of ISLANDS) {
+                const d = Math.hypot(x - I.x, z - I.z) / I.r + 0.5 * nI(x * 0.02, z * 0.02);
+                const k = 1 - smooth(0.2, 1.0, d);
+                if (k > 0) {
+                    const rise = -0.9 + (I.h + 0.9) * k * (0.65 + 0.35 * fbm(nF, x * 0.03, z * 0.03, 4, 0.5, 2.0) * 2);
+                    if (rise > h) h = rise;
+                }
+            }
+            return h;
+        }
+
+        /* ---------------- highways ---------------- */
+        const HW = [
+            { axis: 'x', sign: 1, len: 600, amp: 55, wave: 150 },
+            { axis: 'z', sign: -1, len: 600, amp: -45, wave: 170 }
+        ];
+        const ROAD_HALF = 8;
+        function hwLateral(hw, t) { return hw.amp * Math.sin(t / hw.wave) * smooth(0, 100, t); }
+        function hwSlope(hw, t) {
+            const e = 1; return (hwLateral(hw, t + e) - hwLateral(hw, t - e)) / (2 * e);
+        }
+        function hwCenter(hw, t) {
+            const lat = hwLateral(hw, t), a = hw.sign * (CITY + t);
+            return hw.axis === 'x' ? [a, lat] : [lat, a];
+        }
+        function hwDist(hw, x, z) {
+            const a = hw.axis === 'x' ? x : z, o = hw.axis === 'x' ? z : x;
+            const t = hw.sign * a - CITY;
+            if (t < -4 || t > hw.len + 40) return { t, d: 1e9 };
+            const tc = clamp(t, 0, hw.len);
+            const lat = o - hwLateral(hw, tc);
+            const s = hwSlope(hw, tc);
+            return { t: tc, d: Math.abs(lat) / Math.sqrt(1 + s * s) };
+        }
+        function nearHighway(x, z) {
+            let best = 1e9;
+            for (const hw of HW) { const r = hwDist(hw, x, z); if (r.d < best) best = r.d; }
+            return best;
+        }
+
+        /* ---------------- build grid ---------------- */
+        const H = new Float32Array(N * N);
+        function build(progress) {
+            for (let j = 0; j < N; j++) {
+                const z = -HALF + j * cs;
+                for (let i = 0; i < N; i++) H[j * N + i] = rawHeight(-HALF + i * cs, z);
+            }
+            erode(opts.drops === undefined ? 110000 : opts.drops);
+
+            // road profiles
+            const DS = 4;
+            for (const hw of HW) {
+                const K = Math.floor(hw.len / DS) + 1;
+                let R = new Float32Array(K);
+                for (let k = 0; k < K; k++) {
+                    const c = hwCenter(hw, k * DS);
+                    R[k] = sampleGrid(c[0], c[1]);
+                }
+                const blur = (arr, rad) => {
+                    const out = new Float32Array(arr.length);
+                    for (let k = 0; k < arr.length; k++) {
+                        let s = 0, n = 0;
+                        for (let q = -rad; q <= rad; q++) { const kk = clamp(k + q, 0, arr.length - 1); s += arr[kk]; n++; }
+                        out[k] = s / n;
+                    }
+                    return out;
+                };
+                R = blur(blur(blur(R, 14), 14), 14);
+                for (let k = 0; k < K; k++) R[k] = Math.max(R[k], 1.5);
+                R[0] = 0;
+                const maxStep = 0.085 * DS;
+                for (let k = 1; k < K; k++) R[k] = clamp(R[k], R[k - 1] - maxStep, R[k - 1] + maxStep);
+                for (let k = K - 2; k >= 0; k--) R[k] = clamp(R[k], R[k + 1] - maxStep, R[k + 1] + maxStep);
+                R = blur(R, 6);
+                R[0] = 0;
+                hw.R = R; hw.DS = DS;
+            }
+            const roadAt = (hw, t) => {
+                const f = clamp(t, 0, hw.len) / hw.DS, k = Math.min(hw.R.length - 2, Math.floor(f)), r = f - k;
+                return hw.R[k] * (1 - r) + hw.R[k + 1] * r;
+            };
+            for (let j = 0; j < N; j++) {
+                const z = -HALF + j * cs;
+                for (let i = 0; i < N; i++) {
+                    const x = -HALF + i * cs;
+                    let h = H[j * N + i];
+                    for (const hw of HW) {
+                        const r = hwDist(hw, x, z);
+                        if (r.d < 34) {
+                            const w = 1 - smooth(ROAD_HALF + 1.2, 34, r.d);
+                            h = lerp(h, roadAt(hw, r.t), w);
+                        }
+                    }
+                    const d = Math.max(Math.abs(x), Math.abs(z)) - CITY;
+                    if (d <= 0) h = 0; else h = lerp(0, h, smooth(0, 32, d));
+                    H[j * N + i] = h;
+                }
+            }
+        }
+
+        function erode(drops) {
+            const hs = new Float32Array(N * N);
+            for (let i = 0; i < N * N; i++) hs[i] = H[i] / cs;
+            const r = mulberry32(SEED ^ 0x9e3779b9);
+            const inertia = 0.05, capK = 6, minCap = 0.01, depK = 0.25, eroK = 0.25, evap = 0.015, grav = 4, maxLife = 42;
+            for (let d = 0; d < drops; d++) {
+                let x = 1 + r() * (N - 3), y = 1 + r() * (N - 3);
+                if (hs[(y | 0) * N + (x | 0)] * cs < 4) continue;
+                let dx = 0, dy = 0, speed = 1, water = 1, sed = 0;
+                for (let life = 0; life < maxLife; life++) {
+                    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, idx = yi * N + xi;
+                    const h00 = hs[idx], h10 = hs[idx + 1], h01 = hs[idx + N], h11 = hs[idx + N + 1];
+                    const gx = (h10 - h00) * (1 - fy) + (h11 - h01) * fy, gy = (h01 - h00) * (1 - fx) + (h11 - h10) * fx;
+                    dx = dx * inertia - gx * (1 - inertia); dy = dy * inertia - gy * (1 - inertia);
+                    const len = Math.hypot(dx, dy);
+                    if (len < 1e-6) break;
+                    dx /= len; dy /= len;
+                    const nx = x + dx, ny = y + dy;
+                    if (nx < 1 || nx >= N - 2 || ny < 1 || ny >= N - 2) break;
+                    const hOld = h00 * (1 - fx) * (1 - fy) + h10 * fx * (1 - fy) + h01 * (1 - fx) * fy + h11 * fx * fy;
+                    const nxi = nx | 0, nyi = ny | 0, nfx = nx - nxi, nfy = ny - nyi, ni = nyi * N + nxi;
+                    const hNew = hs[ni] * (1 - nfx) * (1 - nfy) + hs[ni + 1] * nfx * (1 - nfy) + hs[ni + N] * (1 - nfx) * nfy + hs[ni + N + 1] * nfx * nfy;
+                    const dh = hNew - hOld;
+                    const cap = Math.max(-dh, minCap) * speed * water * capK;
+                    if (sed > cap || dh > 0) {
+                        const dep = dh > 0 ? Math.min(dh, sed) : (sed - cap) * depK;
+                        sed -= dep;
+                        hs[idx] += dep * (1 - fx) * (1 - fy); hs[idx + 1] += dep * fx * (1 - fy);
+                        hs[idx + N] += dep * (1 - fx) * fy; hs[idx + N + 1] += dep * fx * fy;
+                    } else {
+                        const er = Math.min((cap - sed) * eroK, -dh);
+                        hs[idx] -= er * (1 - fx) * (1 - fy); hs[idx + 1] -= er * fx * (1 - fy);
+                        hs[idx + N] -= er * (1 - fx) * fy; hs[idx + N + 1] -= er * fx * fy;
+                        sed += er;
+                    }
+                    speed = Math.sqrt(Math.max(0, speed * speed - dh * grav));
+                    water *= 1 - evap;
+                    x = nx; y = ny;
+                }
+            }
+            for (let i = 0; i < N * N; i++) H[i] = hs[i] * cs;
+        }
+
+        function sampleGrid(x, z) {
+            const fx = (x + HALF) / cs, fz = (z + HALF) / cs;
+            if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -60;
+            const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * N + i;
+            return (H[k] * (1 - tx) + H[k + 1] * tx) * (1 - tz) + (H[k + N] * (1 - tx) + H[k + N + 1] * tx) * tz;
+        }
+
+        return {
+            N, HALF, CITY, cs, H, HW, ROAD_HALF, build, heightAt: sampleGrid,
+            nearHighway, hwCenter, hwDist,
+            slopeAt(x, z) {
+                const e = 1.6;
+                const dx = (sampleGrid(x + e, z) - sampleGrid(x - e, z)) / (2 * e);
+                const dz = (sampleGrid(x, z + e) - sampleGrid(x, z - e)) / (2 * e);
+                return Math.hypot(dx, dz);
+            },
+            noiseF: nF, noiseA: nA, noiseC: nC, rand: mulberry32, fbm, smooth, lerp, clamp
+        };
+    }
+    return { create, mulberry32, makeNoise, fbm, smooth, lerp, clamp };
+})();
+if (typeof module !== 'undefined') module.exports = TerrainCore;
+
+/* ===== Terrain: THREE.js meshes, vegetation, highways & ground queries ===== */
+const Terrain = {
+    ready: false,
+    core: null,
+    inst: [],
+    hash: new Map(),
+    HASH_CELL: 12,
+
+    heightAt(x, z) { return this.ready ? this.core.heightAt(x, z) : 0; },
+    slopeAt(x, z) { return this.ready ? this.core.slopeAt(x, z) : 0; },
+    cityDist(x, z) { return Math.max(Math.abs(x), Math.abs(z)) - 180; },
+    setDensity(d) { this.inst.forEach(o => { o.inst.count = Math.floor(o.n * Math.max(0, Math.min(1, d))); }); },
+    surfaceAt(x, z) { return Math.max(this.heightAt(x, z), -0.35); },
+    inWater(x, z) { return this.ready && this.heightAt(x, z) < -0.5; },
+
+    addBlocker(x, z, r) {
+        const key = Math.floor(x / this.HASH_CELL) * 4096 + Math.floor(z / this.HASH_CELL);
+        let a = this.hash.get(key);
+        if (!a) { a = []; this.hash.set(key, a); }
+        a.push(x, z, r);
+    },
+    blocked(x, z, radius) {
+        const cx = Math.floor(x / this.HASH_CELL), cz = Math.floor(z / this.HASH_CELL);
+        for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) {
+            const a = this.hash.get(ix * 4096 + iz);
+            if (!a) continue;
+            for (let k = 0; k < a.length; k += 3) {
+                const dx = x - a[k], dz = z - a[k + 1], rr = radius + a[k + 2];
+                if (dx * dx + dz * dz < rr * rr) return true;
+            }
+        }
+        return false;
+    },
+
+    /* ---------- tileable detail textures (albedo variation + micro normal map) ---------- */
+    makeDetailTextures(renderer) {
+        const S = 256, r = TerrainCore.mulberry32(777);
+        const freqs = [4, 8, 16, 32, 64, 128], lat = {};
+        freqs.forEach(f => { const a = new Float32Array(f * f); for (let i = 0; i < a.length; i++) a[i] = r(); lat[f] = a; });
+        const val = (f, u, v) => {
+            const x = u * f, y = v * f, xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+            const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), L = lat[f];
+            const x0 = xi % f, y0 = yi % f, x1 = (xi + 1) % f, y1 = (yi + 1) % f;
+            const a = L[y0 * f + x0], b = L[y0 * f + x1], c = L[y1 * f + x0], d = L[y1 * f + x1];
+            return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+        };
+        const hgt = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+            const u = x / S, v = y / S;
+            hgt[y * S + x] = 0.34 * val(8, u, v) + 0.26 * val(16, u, v) + 0.2 * val(32, u, v) + 0.12 * val(64, u, v) + 0.08 * val(128, u, v);
+        }
+        const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+        const ca = mk(), cn = mk();
+        const ia = ca.getContext('2d').createImageData(S, S), inn = cn.getContext('2d').createImageData(S, S);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+            const o = (y * S + x) * 4, h = hgt[y * S + x];
+            const g = Math.max(0, Math.min(255, (0.80 + (h - 0.5) * 0.9) * 255));
+            ia.data[o] = ia.data[o + 1] = ia.data[o + 2] = g; ia.data[o + 3] = 255;
+            const dx = hgt[y * S + ((x + 1) % S)] - hgt[y * S + ((x + S - 1) % S)];
+            const dy = hgt[((y + 1) % S) * S + x] - hgt[((y + S - 1) % S) * S + x];
+            const nx = -dx * 9, ny = -dy * 9, nz = 1, l = Math.hypot(nx, ny, nz);
+            inn.data[o] = (nx / l * 0.5 + 0.5) * 255; inn.data[o + 1] = (ny / l * 0.5 + 0.5) * 255; inn.data[o + 2] = (nz / l * 0.5 + 0.5) * 255; inn.data[o + 3] = 255;
+        }
+        ca.getContext('2d').putImageData(ia, 0, 0); cn.getContext('2d').putImageData(inn, 0, 0);
+        const wrap = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true; return t; };
+        return { albedo: wrap(new THREE.CanvasTexture(ca)), normal: wrap(new THREE.CanvasTexture(cn)) };
+    },
+
+    makeHighwayTexture(renderer) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#23262e'; g.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 900; i++) { const s = 28 + Math.floor(Math.random() * 22); g.fillStyle = `rgb(${s},${s + 2},${s + 6})`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(26, 0, 16, 128); g.fillRect(86, 0, 16, 128);
+        g.fillStyle = '#e8edf2'; g.fillRect(5, 0, 4, 128); g.fillRect(119, 0, 4, 128);
+        g.fillStyle = '#f2f4f6'; g.fillRect(62, 4, 4, 56);
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return t;
+    },
+
+    /* ---------- merge several primitives into one vertex-coloured geometry ---------- */
+    mergeParts(parts) {
+        const pos = [], nor = [], col = [], idx = [];
+        let off = 0;
+        for (const p of parts) {
+            const g = p.geo.clone(); g.applyMatrix4(p.m);
+            const pa = g.attributes.position, na = g.attributes.normal, c = new THREE.Color(p.color);
+            for (let i = 0; i < pa.count; i++) {
+                pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); col.push(c.r, c.g, c.b);
+            }
+            if (g.index) for (let k = 0; k < g.index.count; k++) idx.push(g.index.getX(k) + off);
+            else for (let i = 0; i < pa.count; i++) idx.push(off + i);
+            off += pa.count;
+        }
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        out.setIndex(idx);
+        return out;
+    },
+    part(geo, color, px, py, pz, rx, ry, rz, sx, sy, sz) {
+        const m = new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(sx || 1, sy || 1, sz || 1));
+        return { geo, color, m };
+    },
+
+    makeTreeGeos() {
+        const P = (...a) => this.part(...a);
+        const trunk = (h, r0, r1, color, lean) => P(new THREE.CylinderGeometry(r1, r0, h, 7, 1), color, 0, h / 2, 0, 0, 0, lean || 0);
+        // coconut palm
+        const palm = [trunk(8.2, 0.34, 0.2, '#8a6a46', 0.07)];
+        const frondGeo = new THREE.BoxGeometry(0.95, 0.07, 4.4, 1, 1, 4);
+        for (let k = 0; k < 9; k++) {
+            const m = new THREE.Matrix4().makeTranslation(0.3, 8.1, 0)
+                .multiply(new THREE.Matrix4().makeRotationY(k * Math.PI * 2 / 9 + (k % 2) * 0.2))
+                .multiply(new THREE.Matrix4().makeRotationX(0.28 + (k % 3) * 0.12))
+                .multiply(new THREE.Matrix4().makeTranslation(0, 0, 2.1));
+            palm.push({ geo: frondGeo, color: k % 2 ? '#2f9f4a' : '#3bb455', m });
+        }
+        const nut = new THREE.IcosahedronGeometry(0.28, 0);
+        palm.push(this.part(nut, '#5a3d22', 0.45, 7.8, 0.1), this.part(nut, '#5a3d22', 0.15, 7.7, 0.45), this.part(nut, '#5a3d22', 0.6, 7.7, 0.5));
+        // broad-leaf tree
+        const ico1 = new THREE.IcosahedronGeometry(1, 1);
+        const broad = [trunk(4.6, 0.42, 0.28, '#6e5238'),
+            this.part(ico1, '#3d9c47', 0, 6.3, 0, 0, 0, 0, 2.7, 2.25, 2.7),
+            this.part(ico1, '#2f8a3c', 1.4, 5.4, 0.7, 0, 0, 0, 1.9, 1.6, 1.9),
+            this.part(ico1, '#4baa50', -1.3, 5.7, -0.8, 0, 0, 0, 1.8, 1.5, 1.8)];
+        // tall dense tree
+        const tall = [trunk(6.5, 0.36, 0.22, '#5e4630'),
+            this.part(ico1, '#2b7a3a', 0, 8.6, 0, 0, 0, 0, 1.9, 3.6, 1.9),
+            this.part(ico1, '#3a9044', 0.7, 6.4, 0.5, 0, 0, 0, 1.5, 1.7, 1.5)];
+        return { palm: this.mergeParts(palm), broad: this.mergeParts(broad), tall: this.mergeParts(tall) };
+    },
+
+    makeRockGeo() {
+        const g = new THREE.IcosahedronGeometry(1, 1);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+            const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+            const k = 0.78 + 0.34 * (s - Math.floor(s));
+            p.setXYZ(i, x * k, y * k * 0.78, z * k);
+        }
+        g.computeVertexNormals();
+        const cols = new Float32Array(p.count * 3).fill(1);
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        return g;
+    },
+
+    build(scene, renderer) {
+        const t0 = performance.now();
+        const res = (Settings.v && Settings.v.terrain) || 513;
+        const core = TerrainCore.create({ res, drops: res >= 513 ? 110000 : res >= 385 ? 70000 : 40000 });
+        core.build();
+        this.core = core;
+        const N = core.N, H = core.H, cs = core.cs, HALF = core.HALF;
+        const { fbm, smooth, lerp, clamp } = TerrainCore;
+        const nF = core.noiseF, nA = core.noiseA, nC = core.noiseC;
+
+        /* ----- materials ----- */
+        const tex = this.makeDetailTextures(renderer);
+        const mat = new THREE.MeshStandardMaterial({
+            vertexColors: true, map: tex.albedo, normalMap: tex.normal, normalScale: new THREE.Vector2(0.75, 0.75),
+            roughness: 0.96, metalness: 0
+        });
+
+        /* ----- vertex painting ----- */
+        const C = (h) => new THREE.Color(h);
+        const cSeabed = C('#4f6f68'), cWet = C('#a8956a'), cSand = C('#e2ce97'), cDry = C('#b3b858'), cGrass = C('#54b24b'),
+            cGrass2 = C('#3d9641'), cForest = C('#2c7b3a'), cHill = C('#6c9b4d'), cRock = C('#8f877b'), cRockD = C('#5e5750'), cPeak = C('#aaa898');
+        const tmp = new THREE.Color();
+        const paint = (h, s, x, z, out, o) => {
+            const n = fbm(nF, x * 0.012, z * 0.012, 4, 0.5, 2.0);
+            const m = fbm(nA, x * 0.005 + 20, z * 0.005, 3, 0.5, 2.0);
+            tmp.copy(cSeabed).lerp(cWet, smooth(-2.5, 0.25, h));
+            if (h > 0.2) {
+                tmp.lerp(cSand, smooth(0.2, 0.9, h));
+                tmp.lerp(cDry, smooth(1.6, 4.6, h + n * 2.5));
+                tmp.lerp(cGrass, smooth(3.6, 9, h + n * 3));
+                tmp.lerp(cGrass2, smooth(-0.05, 0.2, m) * 0.7);
+                tmp.lerp(cForest, smooth(0.0, 0.16, n) * smooth(6, 22, h) * 0.85);
+                tmp.lerp(cHill, smooth(45, 95, h + n * 25));
+                const rockT = smooth(0.42, 0.85, s + n * 0.18);
+                if (rockT > 0) { const rc = cRock.clone().lerp(cRockD, smooth(-0.1, 0.2, n * 2 + m)); tmp.lerp(rc, rockT); }
+                tmp.lerp(cPeak, smooth(135, 195, h) * 0.55);
+            }
+            const bn = 0.93 + 0.14 * (nC(x * 0.31, z * 0.31) + 0.5);
+            out[o] = clamp(tmp.r * bn, 0, 1); out[o + 1] = clamp(tmp.g * bn, 0, 1); out[o + 2] = clamp(tmp.b * bn, 0, 1);
+        };
+
+        /* ----- chunked terrain mesh ----- */
+        const CH = 64, chunks = Math.floor((N - 1) / CH);
+        const hAt = (i, j) => H[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)];
+        const group = new THREE.Group(); group.name = 'terrain';
+        for (let cj = 0; cj < chunks; cj++) for (let ci = 0; ci < chunks; ci++) {
+            const V = (CH + 1) * (CH + 1);
+            const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), col = new Float32Array(V * 3), uv = new Float32Array(V * 2);
+            let p = 0;
+            for (let j = 0; j <= CH; j++) for (let i = 0; i <= CH; i++) {
+                const gi = ci * CH + i, gj = cj * CH + j;
+                const x = -HALF + gi * cs, z = -HALF + gj * cs, h = hAt(gi, gj);
+                const dx = (hAt(gi + 1, gj) - hAt(gi - 1, gj)) / (2 * cs), dz = (hAt(gi, gj + 1) - hAt(gi, gj - 1)) / (2 * cs);
+                const il = 1 / Math.hypot(dx, 1, dz);
+                pos[p * 3] = x; pos[p * 3 + 1] = h - 0.05; pos[p * 3 + 2] = z;
+                nor[p * 3] = -dx * il; nor[p * 3 + 1] = il; nor[p * 3 + 2] = -dz * il;
+                paint(h, Math.hypot(dx, dz), x, z, col, p * 3);
+                uv[p * 2] = x / 7; uv[p * 2 + 1] = z / 7;
+                p++;
+            }
+            const idx = new Uint32Array(CH * CH * 6); let q = 0;
+            for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
+                const a = j * (CH + 1) + i, b = a + 1, c = a + CH + 1, d = c + 1;
+                if ((i + j) & 1) { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
+                else { idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+            geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+            geo.setIndex(new THREE.BufferAttribute(idx, 1));
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.receiveShadow = true;
+            group.add(mesh);
+        }
+        scene.add(group);
+
+        /* ----- highways ----- */
+        const hwTex = this.makeHighwayTexture(renderer);
+        const hwMat = new THREE.MeshStandardMaterial({ map: hwTex, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        const poleList = [];
+        for (const hw of core.HW) {
+            const segs = Math.round((hw.len + 3) / 2.5);
+            const pos = [], uvs = [], idx = [];
+            let along = 0, prev = null;
+            for (let k = 0; k <= segs; k++) {
+                const t = -3 + (hw.len + 3) * k / segs;
+                const c = core.hwCenter(hw, t), c2 = core.hwCenter(hw, t + 0.6), c1 = core.hwCenter(hw, t - 0.6);
+                let tx = c2[0] - c1[0], tz = c2[1] - c1[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+                const nx = -tz, nz = tx;
+                const y = (t <= 0 ? 0 : core.heightAt(c[0], c[1])) + 0.06;
+                if (prev) along += Math.hypot(c[0] - prev[0], c[1] - prev[1]);
+                prev = c;
+                const W = 8;
+                pos.push(c[0] + nx * W, y, c[1] + nz * W, c[0] - nx * W, y, c[1] - nz * W);
+                uvs.push(0, along / 9, 1, along / 9);
+                if (k > 0) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+                if (t > 30 && k % 19 === 0) poleList.push({ c, nx, nz, y, side: (k / 19) % 2 ? 1 : -1 });
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            g.setIndex(idx); g.computeVertexNormals();
+            // make sure normals face up regardless of winding
+            const na = g.attributes.normal; for (let i = 0; i < na.count; i++) if (na.getY(i) < 0) na.setXYZ(i, -na.getX(i), -na.getY(i), -na.getZ(i));
+            const m = new THREE.Mesh(g, hwMat); m.receiveShadow = true; scene.add(m);
+        }
+        // lamp posts
+        if (poleList.length) {
+            const poleGeo = this.mergeParts([this.part(new THREE.CylinderGeometry(0.13, 0.18, 8.4, 6), '#8b929c', 0, 4.2, 0),
+                this.part(new THREE.BoxGeometry(2.2, 0.12, 0.12), '#8b929c', 1.0, 8.4, 0)]);
+            const headGeo = new THREE.BoxGeometry(1.1, 0.16, 0.5); headGeo.translate(1.9, 8.3, 0);
+            const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.4 }), poleList.length);
+            const heads = new THREE.InstancedMesh(headGeo, new THREE.MeshBasicMaterial({ color: '#ffe0a0' }), poleList.length);
+            const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(1, 1, 1);
+            poleList.forEach((P, i) => {
+                const px = P.c[0] + P.nx * P.side * 9.4, pz = P.c[1] + P.nz * P.side * 9.4;
+                const toX = -P.nx * P.side, toZ = -P.nz * P.side;
+                e.set(0, Math.atan2(-toZ, toX), 0); q.setFromEuler(e);
+                v3.set(px, core.heightAt(px, pz), pz); m4.compose(v3, q, s3);
+                poles.setMatrixAt(i, m4); heads.setMatrixAt(i, m4);
+                this.addBlocker(px, pz, 0.3);
+            });
+            poles.frustumCulled = false; heads.frustumCulled = false; poles.castShadow = true;
+            scene.add(poles, heads);
+        }
+
+        /* ----- trees & boulders ----- */
+        const geos = this.makeTreeGeos();
+        const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+        const nPalm = 2600, nBroad = 4600, nTall = 1500, nRock = 1500;
+        const iPalm = new THREE.InstancedMesh(geos.palm, treeMat, nPalm), iBroad = new THREE.InstancedMesh(geos.broad, treeMat, nBroad), iTall = new THREE.InstancedMesh(geos.tall, treeMat, nTall);
+        const iRock = new THREE.InstancedMesh(this.makeRockGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }), nRock);
+        const rnd = TerrainCore.mulberry32(424242);
+        const dummy = new THREE.Object3D(), col = new THREE.Color();
+        let cp = 0, cb = 0, ct = 0, cr = 0;
+        const place = (inst, i, x, z, s, tint) => {
+            const h = core.heightAt(x, z);
+            dummy.position.set(x, h - 0.12, z); dummy.rotation.set(0, rnd() * 6.283, 0); dummy.scale.set(s, s * (0.9 + rnd() * 0.25), s);
+            dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+            col.setHSL(0.27 + rnd() * 0.08 + tint, 0.18 + rnd() * 0.25, 0.88 + rnd() * 0.3); inst.setColorAt(i, col);
+        };
+        const okSpot = (x, z) => {
+            if (Math.abs(x) > HALF - 30 || Math.abs(z) > HALF - 30) return false;
+            if (Terrain.cityDist(x, z) < 26) return false;
+            if (core.nearHighway(x, z) < 17) return false;
+            return true;
+        };
+        for (let tries = 0; tries < 160000 && (cp < nPalm || cb < nBroad || ct < nTall); tries++) {
+            const x = (rnd() * 2 - 1) * (HALF - 30), z = (rnd() * 2 - 1) * (HALF - 30);
+            const h = core.heightAt(x, z);
+            if (h < 1.4 || h > 125 || !okSpot(x, z)) continue;
+            if (core.slopeAt(x, z) > 0.48) continue;
+            const f = fbm(nF, x * 0.009 + 5, z * 0.009, 3, 0.5, 2.0);
+            const dens = clamp(0.22 + 1.5 * (f + 0.04), 0.06, 1);
+            if (rnd() > dens) continue;
+            if (h < 11) {
+                if (cp < nPalm && rnd() < 0.8) { place(iPalm, cp++, x, z, 0.85 + rnd() * 0.7, 0); this.addBlocker(x, z, 0.45); continue; }
+            }
+            if (h > 4) {
+                if (rnd() < 0.3 && ct < nTall) { place(iTall, ct++, x, z, 0.8 + rnd() * 0.7, 0.0); this.addBlocker(x, z, 0.5); }
+                else if (cb < nBroad) { place(iBroad, cb++, x, z, 0.8 + rnd() * 0.8, 0.0); this.addBlocker(x, z, 0.55); }
+            }
+        }
+        for (let tries = 0; tries < 60000 && cr < nRock; tries++) {
+            const x = (rnd() * 2 - 1) * (HALF - 30), z = (rnd() * 2 - 1) * (HALF - 30);
+            const h = core.heightAt(x, z);
+            if (h < 0.8 || !okSpot(x, z)) continue;
+            const s = core.slopeAt(x, z);
+            if (rnd() > (0.05 + s * 1.6 + smooth(60, 150, h) * 0.4)) continue;
+            const sc = 0.7 + Math.pow(rnd(), 2.2) * 3.6;
+            dummy.position.set(x, h + sc * 0.12, z); dummy.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6.283, (rnd() - 0.5) * 0.5);
+            dummy.scale.set(sc * (0.9 + rnd() * 0.5), sc * (0.7 + rnd() * 0.4), sc * (0.9 + rnd() * 0.5));
+            dummy.updateMatrix(); iRock.setMatrixAt(cr, dummy.matrix);
+            const g = 0.7 + rnd() * 0.35; col.setRGB(g, g * 0.97, g * 0.92); iRock.setColorAt(cr, col);
+            if (sc > 1.6) this.addBlocker(x, z, sc * 0.85);
+            cr++;
+        }
+        [[iPalm, cp], [iBroad, cb], [iTall, ct], [iRock, cr]].forEach(([inst, n]) => {
+            inst.count = n; inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+            inst.frustumCulled = false; inst.castShadow = true; inst.receiveShadow = true; scene.add(inst);
+            this.inst.push({ inst, n });
+        });
+        iRock.castShadow = true;
+
+        this.ready = true;
+        this.setDensity(Settings.v.trees);
+        console.log(`Terrain ready in ${Math.round(performance.now() - t0)} ms — ${N}x${N} grid (${cs.toFixed(2)} m cells), ${cp + cb + ct} trees, ${cr} boulders`);
+    }
+};
+
+        /* ===================== SETTINGS (performance & quality) ===================== */
+        const Settings = {
+            KEY: 'gti_settings_v1',
+            PRESETS: {
+                low:    { resScale: 0.6,  adaptive: true,  shadows: 'off',    viewDist: 'short',  trees: 0.25, terrain: 257, aa: false, effects: false, halos: false, radarTerrain: false },
+                medium: { resScale: 0.8,  adaptive: true,  shadows: 'low',    viewDist: 'medium', trees: 0.5,  terrain: 385, aa: false, effects: true,  halos: false, radarTerrain: true },
+                high:   { resScale: 1.0,  adaptive: true,  shadows: 'medium', viewDist: 'long',   trees: 1,    terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true },
+                ultra:  { resScale: 1.25, adaptive: false, shadows: 'high',   viewDist: 'max',    trees: 1,    terrain: 513, aa: true,  effects: true,  halos: true,  radarTerrain: true }
+            },
+            v: {},
+            preset: 'high',
+            adaptiveFactor: 1,
+            boot: {},
+            frames: 0, acc: 0, cool: 4, lastDrop: -1e9, clock: 0,
+
+            recommended() {
+                const weak = (navigator.hardwareConcurrency || 8) <= 4 || /Mobi|Android/i.test(navigator.userAgent);
+                return weak ? 'medium' : 'high';
+            },
+            load() {
+                let saved = null;
+                try { saved = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { saved = null; }
+                if (saved && saved.v) {
+                    this.preset = saved.preset || 'custom';
+                    this.v = Object.assign({}, this.PRESETS.high, { fps: false }, saved.v);
+                } else {
+                    this.preset = this.recommended();
+                    this.v = Object.assign({ fps: false }, this.PRESETS[this.preset]);
+                }
+                this.boot = { terrain: this.v.terrain, aa: this.v.aa };
+            },
+            save() {
+                try { localStorage.setItem(this.KEY, JSON.stringify({ preset: this.preset, v: this.v })); } catch (e) { /* storage unavailable */ }
+            },
+            needsReload() { return this.boot.terrain !== this.v.terrain || this.boot.aa !== this.v.aa; },
+            setPreset(name) {
+                Object.assign(this.v, this.PRESETS[name]);
+                this.preset = name;
+                this.adaptiveFactor = 1;
+                this.apply(); this.save(); this.refresh();
+            },
+            reset() { this.setPreset(this.recommended()); },
+            set(key, val, quiet) {
+                this.v[key] = val;
+                this.preset = 'custom';
+                if (key === 'resScale') this.adaptiveFactor = 1;
+                this.apply(); this.save();
+                if (!quiet) this.refresh();
+            },
+            refresh() { if (UI.mode === 'settings') UI.renderSettings(); },
+
+            apply() {
+                const v = this.v;
+                if (!World.renderer) return;
+                // resolution
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const s = Math.max(0.4, Math.min(1.5, v.resScale * this.adaptiveFactor));
+                World.renderer.setPixelRatio(dpr * s);
+                World.renderer.setSize(window.innerWidth, window.innerHeight);
+                // shadows
+                const size = { off: 0, low: 1024, medium: 2048, high: 4096 }[v.shadows] || 0;
+                const on = size > 0;
+                if (World.renderer.shadowMap.enabled !== on) {
+                    World.renderer.shadowMap.enabled = on;
+                    World.scene.traverse(o => {
+                        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; });
+                    });
+                }
+                World.sunLight.castShadow = on;
+                if (on && World.sunLight.shadow.mapSize.x !== size) {
+                    World.sunLight.shadow.mapSize.set(size, size);
+                    if (World.sunLight.shadow.map) { World.sunLight.shadow.map.dispose(); World.sunLight.shadow.map = null; }
+                }
+                // view distance
+                const vd = { short: [600, 2.4], medium: [1300, 1.5], long: [2200, 1.0], max: [3300, 0.8] }[v.viewDist] || [2200, 1];
+                World.camera.far = vd[0];
+                World.camera.updateProjectionMatrix();
+                World.fogMul = vd[1];
+                if (World.sky) World.sky.scale.setScalar(Math.min(1, vd[0] * 0.9 / 2800));
+                // vegetation
+                Terrain.setDensity(v.trees);
+                // effects
+                const cine = document.getElementById('cine-overlay');
+                if (cine) cine.style.display = v.effects ? '' : 'none';
+                (World.glowMats || []).forEach(m => { m.visible = !!v.halos; });
+                const fpsEl = document.getElementById('fps-counter');
+                if (fpsEl) fpsEl.classList.toggle('hidden', !v.fps);
+            },
+
+            tick(real) {
+                if (!(real > 0) || real > 0.5) return;       // ignore tab-switch hitches
+                this.frames++; this.acc += real; this.clock += real;
+                if (this.acc < 1) return;
+                const fps = this.frames / this.acc;
+                this.frames = 0; this.acc = 0; this.cool -= 1;
+                const el = document.getElementById('fps-counter');
+                if (this.v.fps && el) el.textContent = `${Math.round(fps)} FPS · ${Math.round(this.v.resScale * this.adaptiveFactor * 100)}% res`;
+                if (this.v.adaptive && Game.started && !Game.paused && this.cool <= 0) {
+                    if (fps < 38 && this.adaptiveFactor > 0.5) {
+                        this.adaptiveFactor = Math.max(0.5, this.adaptiveFactor - 0.12);
+                        this.lastDrop = this.clock; this.cool = 3; this.apply();
+                    } else if (fps > 56 && this.adaptiveFactor < 1 && this.clock - this.lastDrop > 25) {
+                        this.adaptiveFactor = Math.min(1, this.adaptiveFactor + 0.06);
+                        this.cool = 6; this.apply();
+                    }
+                }
+            }
+        };
+
+        const World = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            playerMesh: null,
+            batMesh: null,
+            vehicles: [],
+            policeCars: [],
+            buildings: [], // Bounding boxes {minX, maxX, minZ, maxZ}
+            shops: [], // Robbable storefronts and their indoor spaces
+            collectibles: [],
+            ramps: [],
+            missionBeacon: null,
+            missionRing: null,
+            sunLight: null,
+            ambientLight: null,
+            gameTimeMinutes: 18 * 60 + 30, // 18:30 golden sunset
+
+            init() {
+                const canvas = document.getElementById('game-canvas');
+                this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !!(Settings.v && Settings.v.aa), powerPreference: 'high-performance' });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.2;
+
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color('#ffa24a');
+                this.scene.fog = new THREE.FogExp2('#ffa24a', 0.0046);
+
+                this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.6, 3300);
+
+                // Lighting
+                this.ambientLight = new THREE.AmbientLight('#ffb0a0', 0.18);
+                this.scene.add(this.ambientLight);
+                this.hemiLight = new THREE.HemisphereLight('#ffb0c0', '#2a6a8a', 0.9);
+                this.scene.add(this.hemiLight);
+                this.buildSky();
+
+                this.sunLight = new THREE.DirectionalLight('#ff9e44', 1.25);
+                this.sunLight.position.set(120, 180, 90);
+                this.sunLight.castShadow = true;
+                this.sunLight.shadow.mapSize.width = 2048;
+                this.sunLight.shadow.mapSize.height = 2048;
+                this.sunLight.shadow.bias = -0.0004;
+                this.sunLight.shadow.camera.near = 10;
+                this.sunLight.shadow.camera.far = 450;
+                const d = 160;
+                this.sunLight.shadow.camera.left = -d;
+                this.sunLight.shadow.camera.right = d;
+                this.sunLight.shadow.camera.top = d;
+                this.sunLight.shadow.camera.bottom = -d;
+                this.scene.add(this.sunLight);
+                this.scene.add(this.sunLight.target);
+
+                this.buildCity();
+                try { Terrain.build(this.scene, this.renderer); } catch (err) { console.error('Terrain failed', err); }
+                this.buildPlayer();
+                this.spawnTraffic();
+                this.spawnCollectibles();
+                this.buildMissionBeacon();
+                this.applyAtmosphere();
+                Settings.apply();
+
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            },
+
+
+            buildSky() {
+                this.skyU = {
+                    topColor: { value: new THREE.Color('#2b1055') },
+                    midColor: { value: new THREE.Color('#ff4f9a') },
+                    horColor: { value: new THREE.Color('#ffa24a') },
+                    sunColor: { value: new THREE.Color('#fff1b0') },
+                    sunDir: { value: new THREE.Vector3(0, 0.2, 1) },
+                    moonDir: { value: new THREE.Vector3(0, -0.2, -1) },
+                    nightAmt: { value: 0 }
+                };
+                const mat = new THREE.ShaderMaterial({
+                    uniforms: this.skyU,
+                    side: THREE.BackSide,
+                    depthWrite: false,
+                    fog: false,
+                    vertexShader: `
+                        varying vec3 vDir;
+                        void main() {
+                            vDir = normalize(position);
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }`,
+                    fragmentShader: `
+                        uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horColor;
+                        uniform vec3 sunColor; uniform vec3 sunDir; uniform vec3 moonDir;
+                        uniform float nightAmt;
+                        varying vec3 vDir;
+                        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                        void main() {
+                            vec3 d = normalize(vDir);
+                            float h = clamp(d.y, 0.0, 1.0);
+                            vec3 col = mix(horColor, midColor, smoothstep(0.0, 0.26, h));
+                            col = mix(col, topColor, smoothstep(0.16, 0.8, h));
+                            if (d.y < 0.0) col = horColor;
+                            vec3 sd3 = normalize(sunDir);
+                            float sd = max(dot(d, sd3), 0.0);
+                            float disc = smoothstep(0.9987, 0.9993, sd);
+                            float glow = pow(sd, 14.0) * 0.50 + pow(sd, 160.0) * 0.85;
+                            col += sunColor * glow * (1.0 - nightAmt * 0.85);
+                            col = mix(col, sunColor * 1.25, disc * (1.0 - nightAmt));
+                            // soft horizon band lifts the haze
+                            col += horColor * 0.18 * exp(-abs(d.y) * 9.0);
+                            float md = max(dot(d, normalize(moonDir)), 0.0);
+                            col += vec3(0.80, 0.86, 1.0) * (smoothstep(0.9990, 0.9995, md) + pow(md, 120.0) * 0.18) * nightAmt;
+                            if (nightAmt > 0.05 && d.y > 0.02) {
+                                vec2 g = floor(vec2(atan(d.x, d.z) * 110.0, d.y * 220.0));
+                                float s = step(0.9968, hash(g));
+                                col += vec3(s) * nightAmt * smoothstep(0.02, 0.35, d.y);
+                            }
+                            gl_FragColor = vec4(col, 1.0);
+                        }`
+                });
+                this.sky = new THREE.Mesh(new THREE.SphereGeometry(2800, 48, 28), mat);
+                this.sky.renderOrder = -10;
+                this.sky.frustumCulled = false;
+                this.scene.add(this.sky);
+            },
+
+            skyPalette(hour) {
+                if (!this._keys) {
+                    const K = (h, top, mid, hor, sun, sunI, hemiS, hemiG, hemiI, night, fog) => ({
+                        h, top: new THREE.Color(top), mid: new THREE.Color(mid), hor: new THREE.Color(hor),
+                        sun: new THREE.Color(sun), sunI, hemiS: new THREE.Color(hemiS), hemiG: new THREE.Color(hemiG),
+                        hemiI, night, fog
+                    });
+                    this._keys = [
+                        K(0,    '#04020c', '#140838', '#2c1050', '#8fa4ff', 0.30, '#5a4aa8', '#150a2a', 0.60, 1.00, 0.0042),
+                        K(5,    '#0a0626', '#2a1252', '#5a2a6a', '#8fa4ff', 0.25, '#5a4aa8', '#150a2a', 0.60, 0.90, 0.0042),
+                        K(6.5,  '#3a2a80', '#ff6fa5', '#ffb36b', '#ffb36b', 1.00, '#ff9ac0', '#3a6a7a', 0.85, 0.20, 0.0046),
+                        K(9,    '#2f7fe0', '#79c8f2', '#ffe2bd', '#fff0d0', 1.90, '#bfe6ff', '#d9a56a', 1.00, 0.00, 0.0034),
+                        K(15,   '#3a80dc', '#86cdf0', '#ffdcae', '#fff0d0', 1.85, '#bfe0ff', '#d9a06a', 1.00, 0.00, 0.0034),
+                        K(17.3, '#4a58b8', '#ff8aa0', '#ffc07a', '#ffc27a', 1.60, '#ffb0c0', '#4a8a9a', 0.95, 0.00, 0.0042),
+                        K(18.6, '#3a1a6e', '#ff4f9a', '#ffa24a', '#ff8a4a', 1.30, '#ff7ab0', '#2a6a8a', 0.90, 0.10, 0.0046),
+                        K(20,   '#140a35', '#7a2a8a', '#ff5a7a', '#ff6a6a', 0.55, '#a05ac0', '#1a3a6a', 0.70, 0.60, 0.0046),
+                        K(22,   '#05030f', '#160a38', '#32145a', '#8fa4ff', 0.30, '#5a4aa8', '#150a2a', 0.60, 0.95, 0.0042),
+                        K(24,   '#04020c', '#140838', '#2c1050', '#8fa4ff', 0.30, '#5a4aa8', '#150a2a', 0.60, 1.00, 0.0042)
+                    ];
+                    this._pal = { top: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(),
+                                  sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color() };
+                }
+                const ks = this._keys;
+                let i = 0;
+                while (i < ks.length - 2 && hour >= ks[i + 1].h) i++;
+                const a = ks[i], b = ks[i + 1];
+                const t = Math.min(1, Math.max(0, (hour - a.h) / (b.h - a.h)));
+                const p = this._pal;
+                ['top', 'mid', 'hor', 'sun', 'hemiS', 'hemiG'].forEach(k => p[k].copy(a[k]).lerp(b[k], t));
+                p.sunI = a.sunI + (b.sunI - a.sunI) * t;
+                p.hemiI = a.hemiI + (b.hemiI - a.hemiI) * t;
+                p.night = a.night + (b.night - a.night) * t;
+                p.fog = a.fog + (b.fog - a.fog) * t;
+                return p;
+            },
+
+            applyAtmosphere() {
+                const hour = this.gameTimeMinutes / 60;
+                const p = this.skyPalette(hour);
+                const ang = ((hour - 6) / 24) * Math.PI * 2;
+                const sx = Math.cos(ang), sy = Math.sin(ang), sz = 0.35;
+                const sunDir = new THREE.Vector3(sx, sy, sz).normalize();
+                const U = this.skyU;
+                U.topColor.value.copy(p.top);
+                U.midColor.value.copy(p.mid);
+                U.horColor.value.copy(p.hor);
+                U.sunColor.value.copy(p.sun);
+                U.sunDir.value.copy(sunDir);
+                U.moonDir.value.copy(sunDir).negate();
+                U.nightAmt.value = p.night;
+
+                this.scene.fog.color.copy(p.hor);
+                this.scene.fog.density = p.fog * 0.42 * (this.fogMul || 1);
+                this.scene.background.copy(p.hor);
+
+                // Light always shines from above the horizon (sun by day, moon by night)
+                const ly = Math.max(Math.abs(sy), 0.16);
+                const fx = Math.round(Game.player.pos.x / 10) * 10, fz = Math.round(Game.player.pos.z / 10) * 10;
+                this.sunLight.position.set(fx + sx * 200, ly * 200, fz + sz * 200);
+                this.sunLight.target.position.set(fx, 0, fz);
+                this.sunLight.target.updateMatrixWorld();
+                this.sunLight.color.copy(p.sun);
+                this.sunLight.intensity = p.sunI;
+                this.hemiLight.color.copy(p.hemiS);
+                this.hemiLight.groundColor.copy(p.hemiG);
+                this.hemiLight.intensity = p.hemiI;
+                this.ambientLight.intensity = 0.10 + p.night * 0.12;
+
+                // Windows & neon glow come alive after dark
+                const glow = 0.03 + p.night * 0.65;
+                (this.buildingMats || []).forEach(m => { m.emissiveIntensity = glow; });
+                (this.glowMats || []).forEach(m => { m.opacity = 0.10 + p.night * 0.28; });
+                if (this.oceanMat) this.oceanMat.emissiveIntensity = 0.32 * (1 - p.night * 0.7);
+            },
+
+            buildCity() {
+                // Textured Arabian Sea Ocean Border
+                const oceanTex = TextureGen.createWaterTexture();
+                oceanTex.repeat.set(98, 98);
+                const oceanGeo = new THREE.PlaneGeometry(4200, 4200);
+                const oceanMat = new THREE.MeshStandardMaterial({
+                    map: oceanTex,
+                    color: '#8fe9ff',
+                    emissive: '#0a5a7a',
+                    emissiveIntensity: 0.32,
+                    roughness: 0.18,
+                    metalness: 0.35
+                });
+                this.oceanMat = oceanMat;
+                this.buildingMats = [];
+                this.glowMats = [];
+                this.shops = [];
+                const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+                ocean.rotation.x = -Math.PI / 2;
+                ocean.position.y = -0.35;
+                this.scene.add(ocean);
+
+                // Main Island Concrete Slab (360 x 360)
+                const islandGeo = new THREE.BoxGeometry(360, 0.6, 360);
+                const islandMat = new THREE.MeshStandardMaterial({ color: '#3a3042', roughness: 0.9 });
+                const island = new THREE.Mesh(islandGeo, islandMat);
+                island.position.y = -0.3;
+                island.receiveShadow = true;
+                this.scene.add(island);
+
+                // Textured Asphalt Road Grid with Lane Markings & Manholes
+                const roadCoords = [-120, -60, 0, 60, 120];
+                const roadTex = TextureGen.createRoadTexture();
+                const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.8 });
+                const sidewalkTex = TextureGen.createSidewalkTexture();
+                const sidewalkMat = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.85 });
+
+                roadCoords.forEach(coord => {
+                    // East-West Avenue
+                    const roadH = new THREE.Mesh(new THREE.PlaneGeometry(356, 16), roadMat);
+                    roadH.rotation.x = -Math.PI / 2;
+                    roadH.position.set(0, 0.02, coord);
+                    roadH.receiveShadow = true;
+                    this.scene.add(roadH);
+
+                    // North-South Avenue
+                    const roadV = new THREE.Mesh(new THREE.PlaneGeometry(16, 356), roadMat);
+                    roadV.rotation.x = -Math.PI / 2;
+                    roadV.position.set(coord, 0.025, 0);
+                    roadV.receiveShadow = true;
+                    this.scene.add(roadV);
+                });
+
+                // Iconic Gateway of India Arch at South Pier (-115, 132)
+                this.buildGatewayArch(-115, 134);
+
+                // City Blocks between roads
+                const blockCenters = [-90, -30, 30, 90];
+                const shopNames = [
+                    'MAMA CHAI TAPRI', 'BOLLYWOOD CINEMA', 'SHARMA SWEETS',
+                    'MUMBAI ELECTRONICS', 'DESI DHABA', 'TAJ JEWELLERS',
+                    'FILM CITY STUDIO', 'ROYAL PAAN SHOP'
+                ];
+                const billboards = [
+                    { title: 'SHOLAY 3D', sub: 'NOW SHOWING AT METRO CINEMA', bg1: '#dc2626', bg2: '#f59e0b' },
+                    { title: 'MAMA CHAI', sub: 'GARAM MASALA CUTTING ₹10', bg1: '#059669', bg2: '#0284c7' },
+                    { title: 'NAYA MUMBAI', sub: 'CITY OF DREAMS & HUSTLE', bg1: '#7c3aed', bg2: '#db2777' }
+                ];
+                const buildingColors = ['#262338', '#33223b', '#1d2b3a', '#3b2826', '#233336'];
+                const neonAccents = ['#ff9933', '#ff2a85', '#00f3ff', '#00ff9d', '#ffdd00'];
+
+                let nameIdx = 0;
+                let bbIdx = 0;
+                blockCenters.forEach((bx, ix) => {
+                    blockCenters.forEach((bz, iz) => {
+                        // Leave central Victoria Plaza (30, 30) & Sky Tower open for stunts/missions
+                        if (bx === 30 && bz === 30) {
+                            this.buildParkPlaza(bx, bz);
+                            return;
+                        }
+
+                        // Textured paver sidewalk base for block
+                        const sw = new THREE.Mesh(new THREE.BoxGeometry(42, 0.25, 42), sidewalkMat);
+                        sw.position.set(bx, 0.12, bz);
+                        sw.receiveShadow = true;
+                        this.scene.add(sw);
+
+                        // Place 2 stylized Mumbai skyscrapers / mid-rises per block
+                        const subOffsets = [[-9, -9], [9, 9]];
+                        subOffsets.forEach(([ox, oz], subIdx) => {
+                            const w = 16 + ((ix + subIdx) % 2) * 3;
+                            const d = 16 + ((iz + subIdx) % 2) * 3;
+                            const h = 22 + ((ix * 7 + iz * 11 + subIdx * 13) % 34);
+
+                            const bColor = buildingColors[(ix + iz + subIdx) % buildingColors.length];
+                            const nColor = neonAccents[(ix * 2 + iz + subIdx) % neonAccents.length];
+                            const label = subIdx === 0 ? shopNames[nameIdx++ % shopNames.length] : '';
+
+                            const tex = TextureGen.createBuildingTexture(bColor, nColor, label);
+                            const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.12, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.05 });
+                            this.buildingMats.push(mat);
+                            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                            mesh.position.set(bx + ox, h / 2 + 0.2, bz + oz);
+                            mesh.castShadow = true;
+                            mesh.receiveShadow = true;
+                            this.scene.add(mesh);
+
+                            // Glowing rooftop neon trim
+                            const trim = new THREE.Mesh(
+                                new THREE.BoxGeometry(w + 0.4, 0.6, d + 0.4),
+                                new THREE.MeshBasicMaterial({ color: nColor })
+                            );
+                            trim.position.set(bx + ox, h + 0.2, bz + oz);
+                            this.scene.add(trim);
+
+                            // Soft additive neon halo around the roofline
+                            const haloMat = new THREE.MeshBasicMaterial({ color: nColor, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
+                            this.glowMats.push(haloMat);
+                            const halo = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 1.8, d + 1.6), haloMat);
+                            halo.position.set(bx + ox, h + 0.2, bz + oz);
+                            this.scene.add(halo);
+
+                            // Rooftop Bollywood Billboard on select towers
+                            if (subIdx === 1 && (ix + iz) % 2 === 0) {
+                                const bb = billboards[bbIdx++ % billboards.length];
+                                const bbTex = TextureGen.createBillboardTexture(bb.title, bb.sub, bb.bg1, bb.bg2);
+                                const bbMesh = new THREE.Mesh(
+                                    new THREE.BoxGeometry(w * 0.9, 6.5, 0.6),
+                                    new THREE.MeshBasicMaterial({ map: bbTex })
+                                );
+                                bbMesh.position.set(bx + ox, h + 3.8, bz + oz);
+                                this.scene.add(bbMesh);
+                            }
+
+                            // Register building collision AABB
+                            const bounds = {
+                                minX: bx + ox - w / 2 - 0.6,
+                                maxX: bx + ox + w / 2 + 0.6,
+                                minZ: bz + oz - d / 2 - 0.6,
+                                maxZ: bz + oz + d / 2 + 0.6
+                            };
+                            this.buildings.push(bounds);
+
+                            // Named ground-floor storefronts can be forced open and robbed.
+                            if (label) {
+                                const shopIndex = this.shops.length;
+                                const shopCenterX = bx + ox;
+                                const shopCenterZ = bz + oz;
+                                const actualMinX = shopCenterX - w / 2;
+                                const doorX = actualMinX - 0.08;
+                                const doorPoint = new THREE.Vector3(bounds.minX - 2.0, 0.2, shopCenterZ);
+                                const doorMat = new THREE.MeshStandardMaterial({
+                                    color: '#241322', roughness: 0.7, metalness: 0.12,
+                                    emissive: '#3b102e', emissiveIntensity: 0.35
+                                });
+                                const trimMat = new THREE.MeshBasicMaterial({ color: '#ff4f9a' });
+                                const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.35, 1.65), doorMat);
+                                doorPanel.position.set(doorX, 1.22, shopCenterZ);
+                                this.scene.add(doorPanel);
+                                [-0.92, 0.92].forEach(offset => {
+                                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.65, 0.16), trimMat);
+                                    post.position.set(doorX - 0.04, 1.34, shopCenterZ + offset);
+                                    this.scene.add(post);
+                                });
+                                const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 2.05), trimMat);
+                                lintel.position.set(doorX - 0.04, 2.62, shopCenterZ);
+                                this.scene.add(lintel);
+
+                                const sign = new THREE.Mesh(
+                                    new THREE.PlaneGeometry(3.1, 1.15),
+                                    new THREE.MeshBasicMaterial({
+                                        map: TextureGen.createBillboardTexture('BREAK IN', 'PRESS F', '#25102e', '#e11d72'),
+                                        side: THREE.DoubleSide
+                                    })
+                                );
+                                sign.rotation.y = -Math.PI / 2;
+                                sign.position.set(doorX - 0.18, 3.35, shopCenterZ);
+                                this.scene.add(sign);
+
+                                const entryMarker = new THREE.Mesh(
+                                    new THREE.TorusGeometry(1.05, 0.09, 8, 28),
+                                    new THREE.MeshBasicMaterial({ color: '#ff4f9a' })
+                                );
+                                entryMarker.rotation.x = Math.PI / 2;
+                                entryMarker.position.copy(doorPoint);
+                                entryMarker.position.y = 0.22;
+                                this.scene.add(entryMarker);
+
+                                this.shops.push({
+                                    id: `shop-${shopIndex + 1}`,
+                                    name: label,
+                                    centerX: shopCenterX,
+                                    centerZ: shopCenterZ,
+                                    door: doorPoint,
+                                    loot: 850 + ((shopIndex * 317) % 1650),
+                                    looted: false,
+                                    alarmTriggered: false,
+                                    entryMarker,
+                                    interiorY: 110,
+                                    interiorGroup: null,
+                                    interiorBounds: null,
+                                    registerPos: null,
+                                    exitPos: null
+                                });
+                            }
+                        });
+
+                        // Add Palm Trees on block corners
+                        this.buildPalmTree(bx - 18, bz + 18);
+                        this.buildPalmTree(bx + 18, bz - 18);
+                        // Tropical boulevard palms along the sidewalk edges
+                        this.buildPalmTree(bx - 19.6, bz);
+                        this.buildPalmTree(bx, bz + 19.6);
+                    });
+                });
+
+                // Add 3 Stunt Ramps on wide avenues
+                this.createRamp(0, -30, 0);
+                this.createRamp(60, 60, Math.PI / 2);
+                this.createRamp(-60, 0, Math.PI);
+            },
+
+            createShopInterior(shop) {
+                if (shop.interiorGroup) return shop.interiorGroup;
+
+                const group = new THREE.Group();
+                const x = shop.centerX, z = shop.centerZ, y = shop.interiorY;
+                const wallMat = new THREE.MeshStandardMaterial({ color: '#49313f', roughness: 0.88 });
+                const floorMat = new THREE.MeshStandardMaterial({ color: '#282332', roughness: 0.92 });
+                const ceilingMat = new THREE.MeshStandardMaterial({ color: '#211a2a', roughness: 0.95 });
+                const shelfMat = new THREE.MeshStandardMaterial({ color: '#6b3c2b', roughness: 0.78 });
+                const counterMat = new THREE.MeshStandardMaterial({ color: '#8b5a37', roughness: 0.65 });
+                const neonMat = new THREE.MeshBasicMaterial({ color: '#49f2b5' });
+                const registerMat = new THREE.MeshStandardMaterial({ color: '#182b2b', roughness: 0.4, metalness: 0.25, emissive: '#0d5c43', emissiveIntensity: 0.4 });
+
+                const addBox = (w, h, d, mat, px, py, pz) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                    mesh.position.set(px, py, pz);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    group.add(mesh);
+                    return mesh;
+                };
+
+                // A self-contained shop room is raised above the city and hidden until entered.
+                addBox(24.5, 0.35, 24, floorMat, x, y - 0.175, z);
+                addBox(24.5, 0.35, 24, ceilingMat, x, y + 14.15, z);
+                addBox(0.4, 14, 24, wallMat, x + 12.25, y + 7, z);
+                addBox(24.5, 14, 0.4, wallMat, x, y + 7, z - 12);
+                addBox(24.5, 14, 0.4, wallMat, x, y + 7, z + 12);
+                // West wall has an opening for the glowing exit doorway.
+                addBox(0.4, 14, 15.4, wallMat, x - 12.25, y + 7, z - 4.3);
+                addBox(0.4, 14, 3.4, wallMat, x - 12.25, y + 7, z + 10.3);
+
+                // Shelving, stock boxes and a front counter.
+                addBox(1.0, 4.4, 15.5, shelfMat, x + 9.6, y + 2.2, z - 1.0);
+                addBox(0.9, 0.22, 15.2, counterMat, x + 9.0, y + 3.5, z - 1.0);
+                [-6, -2, 2, 6].forEach((dz, i) => {
+                    addBox(1.1, 1.0, 1.25, i % 2 ? counterMat : shelfMat, x + 8.65, y + 1.15, z + dz);
+                    addBox(1.0, 0.8, 1.1, shelfMat, x + 8.65, y + 2.55, z + dz);
+                });
+                addBox(6.2, 1.2, 1.65, counterMat, x + 1.5, y + 0.6, z - 4.0);
+                addBox(1.05, 0.9, 0.8, registerMat, x + 3.3, y + 1.65, z - 4.0);
+                addBox(0.72, 0.42, 0.12, neonMat, x + 3.3, y + 2.18, z - 4.38);
+                addBox(0.7, 0.14, 0.42, new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#a16207', emissiveIntensity: 0.25 }), x + 2.0, y + 1.28, z - 4.0);
+
+                // A few crates and drink bottles make the interior feel stocked.
+                for (let i = 0; i < 5; i++) {
+                    addBox(0.75, 0.9 + (i % 2) * 0.25, 0.75, i % 2 ? counterMat : shelfMat, x - 7.7 + (i % 2) * 0.6, y + 0.55, z - 7 + i * 2.1);
+                    const bottle = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.16, 0.19, 0.72, 8),
+                        new THREE.MeshStandardMaterial({ color: ['#16a34a', '#e879f9', '#f59e0b'][i % 3], roughness: 0.35, metalness: 0.1 })
+                    );
+                    bottle.position.set(x + 5.8, y + 1.65, z - 7 + i * 2.2);
+                    group.add(bottle);
+                }
+
+                // Store sign and exit arch.
+                const wallSign = new THREE.Mesh(
+                    new THREE.PlaneGeometry(6.6, 2.0),
+                    new THREE.MeshBasicMaterial({
+                        map: TextureGen.createBillboardTexture(shop.name, 'NAYA MUMBAI MARKET', '#2b1238', '#a21caf'),
+                        side: THREE.DoubleSide
+                    })
+                );
+                wallSign.position.set(x, y + 9.2, z - 11.72);
+                group.add(wallSign);
+                addBox(0.18, 3.1, 0.18, neonMat, x - 11.85, y + 1.55, z + 3.6);
+                addBox(0.18, 3.1, 0.18, neonMat, x - 11.85, y + 1.55, z + 8.8);
+                addBox(0.18, 0.18, 5.2, neonMat, x - 11.85, y + 3.1, z + 6.2);
+
+                const exitGlow = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.05, 0.1, 8, 28),
+                    new THREE.MeshBasicMaterial({ color: '#49f2b5' })
+                );
+                exitGlow.rotation.x = Math.PI / 2;
+                exitGlow.position.set(x - 9.8, y + 0.08, z + 6.2);
+                group.add(exitGlow);
+
+                const light = new THREE.PointLight('#ffbd8a', 2.3, 34);
+                light.position.set(x, y + 11.5, z + 1.5);
+                group.add(light);
+                const strip = new THREE.Mesh(
+                    new THREE.BoxGeometry(7.5, 0.12, 0.35),
+                    new THREE.MeshBasicMaterial({ color: '#ffe7b0' })
+                );
+                strip.position.set(x + 1.0, y + 13.7, z + 1.0);
+                group.add(strip);
+
+                shop.interiorBounds = { minX: x - 11.55, maxX: x + 11.55, minZ: z - 11.25, maxZ: z + 11.25 };
+                shop.registerPos = new THREE.Vector3(x + 3.3, y, z - 4.0);
+                shop.exitPos = new THREE.Vector3(x - 9.8, y, z + 6.2);
+                shop.interiorGroup = group;
+                group.visible = false;
+                this.scene.add(group);
+                return group;
+            },
+
+            buildParkPlaza(x, z) {
+                const grass = new THREE.Mesh(
+                    new THREE.BoxGeometry(42, 0.3, 42),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createSidewalkTexture(), roughness: 0.85 })
+                );
+                grass.position.set(x, 0.15, z);
+                grass.receiveShadow = true;
+                this.scene.add(grass);
+
+                // Central Marble Fountain
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(7, 8, 1.2, 20),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createStoneArchTexture() })
+                );
+                base.position.set(x, 0.7, z);
+                this.scene.add(base);
+
+                const water = new THREE.Mesh(
+                    new THREE.CylinderGeometry(6.2, 6.2, 1.35, 20),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createWaterTexture(), emissive: '#0284c7', emissiveIntensity: 0.45 })
+                );
+                water.position.set(x, 0.72, z);
+                this.scene.add(water);
+            },
+
+            buildGatewayArch(x, z) {
+                const stoneMat = new THREE.MeshStandardMaterial({
+                    map: TextureGen.createStoneArchTexture(),
+                    roughness: 0.75
+                });
+                const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(5, 18, 6), stoneMat);
+                leftPillar.position.set(x - 7, 9, z);
+                this.scene.add(leftPillar);
+
+                const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(5, 18, 6), stoneMat);
+                rightPillar.position.set(x + 7, 9, z);
+                this.scene.add(rightPillar);
+
+                const topCrown = new THREE.Mesh(new THREE.BoxGeometry(22, 6, 7), stoneMat);
+                topCrown.position.set(x, 19, z);
+                this.scene.add(topCrown);
+
+                // Monument Plaque
+                const plaque = new THREE.Mesh(
+                    new THREE.PlaneGeometry(16, 3.2),
+                    new THREE.MeshBasicMaterial({
+                        map: TextureGen.createBillboardTexture('GATEWAY OF INDIA', 'NAYA MUMBAI HARBOUR', '#92400e', '#d97706')
+                    })
+                );
+                plaque.position.set(x, 19, z - 3.55);
+                plaque.rotation.y = Math.PI;
+                this.scene.add(plaque);
+            },
+
+            buildPalmTree(x, z) {
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.48, 7.5, 8),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createBarkTexture() })
+                );
+                trunk.position.set(x, 3.75, z);
+                trunk.castShadow = true;
+                this.scene.add(trunk);
+
+                const leafMat = new THREE.MeshStandardMaterial({ color: '#2fc45e', roughness: 0.6, side: THREE.DoubleSide });
+                for (let i = 0; i < 5; i++) {
+                    const frond = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 4.3), leafMat);
+                    frond.position.set(x, 7.5, z);
+                    frond.rotation.y = (i * Math.PI * 2) / 5;
+                    frond.rotation.x = 0.35;
+                    frond.translateZ(1.5);
+                    this.scene.add(frond);
+                }
+            },
+
+            createRamp(x, z, rotY) {
+                const geo = new THREE.BoxGeometry(7, 2.6, 12);
+                const mat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.5 });
+                const ramp = new THREE.Mesh(geo, mat);
+                ramp.position.set(x, 0.5, z);
+                ramp.rotation.y = rotY;
+                ramp.rotation.x = -0.22;
+                ramp.receiveShadow = true;
+                this.scene.add(ramp);
+                this.ramps.push({ x, z, radius: 6.5 });
+            },
+
+            buildPlayer() {
+                // Stylized 3D Hero: Raju Bhai (Textured Floral Vice-City Shirt + Denim + Aviators)
+                const group = new THREE.Group();
+
+                // Legs
+                const legMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.8 });
+                const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.32), legMat);
+                leftLeg.position.set(-0.2, 0.48, 0);
+                group.add(leftLeg);
+
+                const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.32), legMat);
+                rightLeg.position.set(0.2, 0.48, 0);
+                group.add(rightLeg);
+
+                // Torso (Textured Floral Printed Shirt)
+                const torso = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.82, 1.05, 0.45),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createHeroShirtTexture() })
+                );
+                torso.position.y = 1.48;
+                torso.castShadow = true;
+                group.add(torso);
+
+                // Head
+                const head = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.52, 0.52, 0.52),
+                    new THREE.MeshStandardMaterial({ color: '#d99b66' })
+                );
+                head.position.y = 2.3;
+                head.castShadow = true;
+                group.add(head);
+
+                // Aviator Sunglasses
+                const glasses = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.54, 0.14, 0.1),
+                    new THREE.MeshBasicMaterial({ color: '#00f3ff' })
+                );
+                glasses.position.set(0, 2.34, 0.24);
+                group.add(glasses);
+
+                // Cricket Bat in right hand
+                const bat = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.14, 1.15, 0.22),
+                    new THREE.MeshStandardMaterial({ map: TextureGen.createBarkTexture() })
+                );
+                bat.position.set(0.58, 1.35, 0.25);
+                bat.rotation.x = 0.5;
+                group.add(bat);
+                this.batMesh = bat;
+
+                group.position.set(0, 0, 12);
+                this.scene.add(group);
+                this.playerMesh = group;
+            },
+
+            createVehicleMesh(type) {
+                const group = new THREE.Group();
+                const hornTex = TextureGen.createHornOkSign();
+                const liveryTex = TextureGen.createVehicleLivery(type);
+
+                if (type === 'rickshaw') {
+                    // Iconic Mumbai Yellow-Black Auto-Rickshaw (3-Wheeler) with Livery Texture
+                    const lowerBody = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.85, 0.95, 3.1),
+                        new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.4 })
+                    );
+                    lowerBody.position.y = 0.72;
+                    lowerBody.castShadow = true;
+                    group.add(lowerBody);
+
+                    // Yellow Canopy Top
+                    const canopy = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.78, 1.05, 2.2),
+                        new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 })
+                    );
+                    canopy.position.set(0, 1.68, -0.35);
+                    canopy.castShadow = true;
+                    group.add(canopy);
+
+                    // Front Windshield Frame
+                    const front = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.5, 0.95, 0.25),
+                        new THREE.MeshStandardMaterial({ color: '#facc15' })
+                    );
+                    front.position.set(0, 1.55, 0.85);
+                    front.rotation.x = -0.2;
+                    group.add(front);
+
+                    // "HORN OK PLEASE" Rear Plate
+                    const plate = new THREE.Mesh(
+                        new THREE.PlaneGeometry(1.4, 0.65),
+                        new THREE.MeshBasicMaterial({ map: hornTex })
+                    );
+                    plate.position.set(0, 0.82, -1.56);
+                    plate.rotation.y = Math.PI;
+                    group.add(plate);
+
+                    // Single Front Wheel + 2 Rear Wheels
+                    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12);
+                    const wheelMat = new THREE.MeshStandardMaterial({ color: '#09090b' });
+                    [[0, 0.38, 1.25], [-0.95, 0.38, -1.0], [0.95, 0.38, -1.0]].forEach(([wx, wy, wz]) => {
+                        const w = new THREE.Mesh(wheelGeo, wheelMat);
+                        w.rotation.z = Math.PI / 2;
+                        w.position.set(wx, wy, wz);
+                        group.add(w);
+                    });
+                } else {
+                    // Ambassador Taxi / Supercar / Police Gypsy with Custom Livery Texture
+                    const height = type === 'supercar' ? 0.85 : 1.05;
+                    const chassis = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.2, height, 4.4),
+                        new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.3, metalness: 0.35 })
+                    );
+                    chassis.position.y = 0.78;
+                    chassis.castShadow = true;
+                    group.add(chassis);
+
+                    const cabin = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.85, 0.75, 2.3),
+                        new THREE.MeshStandardMaterial({ color: type === 'taxi' ? '#111827' : '#0f172a' })
+                    );
+                    cabin.position.set(0, 1.58, -0.2);
+                    group.add(cabin);
+
+                    // Police Lightbar
+                    if (type === 'police') {
+                        const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 0.3), new THREE.MeshBasicMaterial({ color: '#ff1744' }));
+                        redBar.position.set(-0.45, 2.05, -0.2);
+                        group.add(redBar);
+
+                        const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 0.3), new THREE.MeshBasicMaterial({ color: '#00e5ff' }));
+                        blueBar.position.set(0.45, 2.05, -0.2);
+                        group.add(blueBar);
+                    }
+
+                    // 4 Wheels
+                    const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.32, 12);
+                    const wheelMat = new THREE.MeshStandardMaterial({ color: '#09090b' });
+                    [[-1.12, 0.44, 1.35], [1.12, 0.44, 1.35], [-1.12, 0.44, -1.35], [1.12, 0.44, -1.35]].forEach(([wx, wy, wz]) => {
+                        const w = new THREE.Mesh(wheelGeo, wheelMat);
+                        w.rotation.z = Math.PI / 2;
+                        w.position.set(wx, wy, wz);
+                        group.add(w);
+                    });
+                }
+
+                // Glowing Headlights
+                const hlMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+                const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.1), hlMat);
+                hl1.position.set(-0.6, 0.75, type === 'rickshaw' ? 1.55 : 2.21);
+                group.add(hl1);
+
+                const hl2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.1), hlMat);
+                hl2.position.set(0.6, 0.75, type === 'rickshaw' ? 1.55 : 2.21);
+                group.add(hl2);
+
+                return group;
+            },
+
+            spawnTraffic() {
+                const presets = [
+                    { type: 'rickshaw', name: 'Yellow-Black Auto-Rickshaw', x: 5, z: 18, rot: 0, maxSpeed: 34, accel: 26, turn: 2.9 },
+                    { type: 'taxi', name: 'Kaali-Peeli Ambassador Taxi', x: -12, z: 0, rot: Math.PI / 2, maxSpeed: 38, accel: 24, turn: 2.3 },
+                    { type: 'supercar', name: 'Bollywood Neon GT Supercar', x: 35, z: 25, rot: -Math.PI / 2, maxSpeed: 54, accel: 36, turn: 2.6 },
+                    { type: 'rickshaw', name: 'Bandra Express Tuk-Tuk', x: -60, z: 45, rot: 0, maxSpeed: 35, accel: 27, turn: 3.0 },
+                    { type: 'taxi', name: 'Mumbai Classic Taxi', x: 60, z: -50, rot: Math.PI, maxSpeed: 38, accel: 24, turn: 2.3 },
+                    { type: 'supercar', name: 'Juhu Turbo Coupe', x: -110, z: 100, rot: 0, maxSpeed: 55, accel: 38, turn: 2.7 }
+                ];
+
+                presets.forEach(p => {
+                    const mesh = this.createVehicleMesh(p.type);
+                    mesh.position.set(p.x, 0, p.z);
+                    mesh.rotation.y = p.rot;
+                    this.scene.add(mesh);
+
+                    this.vehicles.push({
+                        ...p,
+                        mesh,
+                        speed: 0,
+                        isPolice: false
+                    });
+                });
+            },
+
+            spawnPoliceUnit(nearX, nearZ) {
+                const angle = Math.random() * Math.PI * 2;
+                const x = Math.max(-160, Math.min(160, nearX + Math.cos(angle) * 45));
+                const z = Math.max(-160, Math.min(160, nearZ + Math.sin(angle) * 45));
+                const mesh = this.createVehicleMesh('police');
+                mesh.position.set(x, 0, z);
+                this.scene.add(mesh);
+
+                const cop = {
+                    type: 'police',
+                    name: 'Mumbai Police Gypsy',
+                    mesh,
+                    speed: 0,
+                    maxSpeed: 42,
+                    accel: 28,
+                    turn: 2.5,
+                    isPolice: true
+                };
+                this.vehicles.push(cop);
+                this.policeCars.push(cop);
+            },
+
+            spawnCollectibles() {
+                // Hidden Golden Alphonso Mangoes across Naya Mumbai
+                const spots = [
+                    { x: 30, z: 30 },    // Central Fountain Plaza
+                    { x: -115, z: 130 }, // Gateway of India
+                    { x: 120, z: -120 }, // Northeast Tech District
+                    { x: -120, z: -120 },// Northwest Docks
+                    { x: 0, z: -60 }     // Central Avenue
+                ];
+
+                const geo = new THREE.OctahedronGeometry(0.85, 1);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: '#ffbe0b',
+                    emissive: '#ff9900',
+                    emissiveIntensity: 0.65,
+                    roughness: 0.2
+                });
+
+                spots.forEach((s, idx) => {
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.set(s.x, 1.5, s.z);
+                    this.scene.add(mesh);
+                    this.collectibles.push({ id: idx, mesh, collected: false });
+                });
+            },
+
+            buildMissionBeacon() {
+                const cylGeo = new THREE.CylinderGeometry(2.8, 2.8, 26, 20, 1, true);
+                const cylMat = new THREE.MeshBasicMaterial({
+                    color: '#ffdd00',
+                    transparent: true,
+                    opacity: 0.28,
+                    side: THREE.DoubleSide
+                });
+                this.missionBeacon = new THREE.Mesh(cylGeo, cylMat);
+                this.scene.add(this.missionBeacon);
+
+                const ringGeo = new THREE.RingGeometry(2.6, 3.5, 28);
+                const ringMat = new THREE.MeshBasicMaterial({ color: '#00f3ff', side: THREE.DoubleSide });
+                this.missionRing = new THREE.Mesh(ringGeo, ringMat);
+                this.missionRing.rotation.x = -Math.PI / 2;
+                this.missionRing.position.y = 0.12;
+                this.scene.add(this.missionRing);
+            },
+
+            updateDayNight(dt) {
+                this.gameTimeMinutes = (this.gameTimeMinutes + dt * 2.5) % (24 * 60);
+                const hrs = Math.floor(this.gameTimeMinutes / 60);
+                const mins = Math.floor(this.gameTimeMinutes % 60);
+                document.getElementById('hud-clock').textContent =
+                    `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+                this.applyAtmosphere();
+            }
+        };
+
+        /* -------------------- 6. CORE GAMEPLAY & PHYSICS LOOP -------------------- */
+        const Game = {
+            started: false,
+            paused: false,
+            cash: 2500,
+            health: 100,
+            stamina: 100,
+            wantedLevel: 0,
+            wantedTimer: 0,
+            currentMissionIdx: 0,
+            campaignComplete: false,
+            activeShop: null,
+            shopPreviousHud: null,
+
+            player: {
+                pos: new THREE.Vector3(0, 0, 12),
+                velY: 0,
+                rotY: Math.PI,
+                onGround: true,
+                inVehicle: null,
+                batSwingTimer: 0,
+                stuntAirborne: false
+            },
+
+            cameraYaw: 0,
+            cameraPitch: 0.34,
+            cameraDistance: 8.5,
+            isPointerLocked: false,
+            mouseIdleTimer: 0,
+            keys: {},
+            lastTime: 0,
+
+            requestLock() {
+                const canvas = document.getElementById('game-canvas');
+                if (canvas && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+                    try {
+                        canvas.requestPointerLock();
+                    } catch (e) {}
+                }
+            },
+
+            exitLock() {
+                if (document.pointerLockElement && document.exitPointerLock) {
+                    try {
+                        document.exitPointerLock();
+                    } catch (e) {}
+                }
+            },
+
+            start() {
+                SoundEngine.init();
+                SoundEngine.resume();
+                this.started = true;
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('hud-layer').classList.remove('hidden');
+
+                Achievements.unlock('welcome');
+                this.loadMission(0);
+                this.requestLock();
+            },
+
+            loadMission(idx) {
+                if (idx >= STORY_MISSIONS.length) {
+                    this.campaignComplete = true;
+                    World.missionBeacon.visible = false;
+                    World.missionRing.visible = false;
+                    document.getElementById('hud-objective').textContent = 'FREE ROAM: You are the King of Naya Mumbai! Explore, stunt & collect Mangoes!';
+                    Achievements.unlock('king_mumbai');
+                    return;
+                }
+
+                this.currentMissionIdx = idx;
+                const m = STORY_MISSIONS[idx];
+                World.missionBeacon.visible = true;
+                World.missionRing.visible = true;
+                World.missionBeacon.position.set(m.target.x, 13, m.target.z);
+                World.missionRing.position.set(m.target.x, 0.14, m.target.z);
+
+                document.getElementById('hud-objective').textContent = `${m.title}: ${m.objective}`;
+                UI.showSubtitle(m.speaker, m.dialogue, 7500);
+
+                if (m.wantedTrigger) {
+                    this.setWantedLevel(m.wantedTrigger);
+                }
+            },
+
+            completeCurrentMission() {
+                const m = STORY_MISSIONS[this.currentMissionIdx];
+                SoundEngine.playMissionPassed();
+                this.addCash(m.reward);
+                UI.showBanner('MISSION PASSED!', `+ ₹${m.reward.toLocaleString()}`);
+
+                // Clear wanted level on safehouse/pier arrival
+                if (this.wantedLevel > 0) {
+                    this.setWantedLevel(0);
+                    Achievements.unlock('great_escape');
+                }
+
+                setTimeout(() => {
+                    this.loadMission(this.currentMissionIdx + 1);
+                }, 1800);
+            },
+
+            addCash(amount, playSound = true) {
+                this.cash += amount;
+                document.getElementById('hud-cash').textContent = `₹ ${this.cash.toLocaleString()}`;
+                if (playSound) SoundEngine.playCash();
+                if (this.cash >= 15000) {
+                    Achievements.unlock('crorepati');
+                }
+            },
+
+            setWantedLevel(stars) {
+                const prev = this.wantedLevel;
+                this.wantedLevel = Math.max(0, Math.min(5, stars));
+                this.wantedTimer = 18; // Seconds out of sight to lose heat
+
+                const starEls = document.getElementById('wanted-stars').children;
+                for (let i = 0; i < 5; i++) {
+                    if (i < this.wantedLevel) {
+                        starEls[i].className = 'star-active';
+                    } else {
+                        starEls[i].className = 'text-slate-600/70';
+                    }
+                }
+
+                if (this.wantedLevel >= 3) {
+                    Achievements.unlock('most_wanted');
+                }
+
+                // Spawn police cars to match wanted level
+                while (World.policeCars.length < this.wantedLevel) {
+                    World.spawnPoliceUnit(this.player.pos.x, this.player.pos.z);
+                }
+                if (this.wantedLevel === 0 && prev > 0) {
+                    Achievements.unlock('great_escape');
+                    // Despawn excess police
+                    World.policeCars.forEach(p => {
+                        World.scene.remove(p.mesh);
+                        World.vehicles = World.vehicles.filter(v => v !== p);
+                    });
+                    World.policeCars = [];
+                }
+            },
+
+            getNearestShop(maxDistance = 4.8) {
+                let nearest = null;
+                let best = maxDistance;
+                for (const shop of World.shops) {
+                    const d = Math.hypot(this.player.pos.x - shop.door.x, this.player.pos.z - shop.door.z);
+                    if (d < best) { best = d; nearest = shop; }
+                }
+                return nearest;
+            },
+
+            enterShop(shop) {
+                if (!shop || this.player.inVehicle || this.activeShop) return;
+                if (!shop.interiorGroup) World.createShopInterior(shop);
+                shop.interiorGroup.visible = true;
+                this.activeShop = shop;
+                this.shopPreviousHud = {
+                    mode: document.getElementById('hud-mode-label').textContent,
+                    weapon: document.getElementById('hud-weapon-speed').textContent,
+                    objective: document.getElementById('hud-objective').textContent
+                };
+                this.player.velY = 0;
+                this.player.pos.set(shop.centerX, shop.interiorY, shop.centerZ + 6.2);
+                this.player.rotY = Math.PI;
+                this.cameraYaw = Math.PI;
+                this.cameraPitch = 0.24;
+                World.playerMesh.visible = true;
+                World.playerMesh.position.copy(this.player.pos);
+                document.getElementById('hud-mode-label').textContent = `SHOP ROBBERY // ${shop.name}`;
+                document.getElementById('hud-weapon-speed').textContent = 'F - GRAB CASH / EXIT';
+                document.getElementById('hud-objective').textContent = `BREAK-IN: Grab the cash register at ${shop.name}, then escape the police`;
+
+                if (!shop.alarmTriggered) {
+                    shop.alarmTriggered = true;
+                    this.setWantedLevel(Math.max(1, this.wantedLevel));
+                }
+                SoundEngine.playPunch();
+                UI.showBanner('BREAK-IN!', shop.name);
+                UI.showSubtitle('SHOP ALARM', '"The alarm is going off! Find the cash register and get out!"', 4500);
+            },
+
+            robShop(shop = this.activeShop) {
+                if (!shop || shop !== this.activeShop) return;
+                if (shop.looted) {
+                    UI.showSubtitle('RAJU BHAI', '"Nothing left in this register. Time to go!"', 2500);
+                    return;
+                }
+                shop.looted = true;
+                if (shop.entryMarker && shop.entryMarker.material && shop.entryMarker.material.color) {
+                    shop.entryMarker.material.color.set('#64748b');
+                }
+                this.addCash(shop.loot);
+                this.setWantedLevel(Math.min(5, Math.max(2, this.wantedLevel + 1)));
+                document.getElementById('hud-objective').textContent = `CASH COLLECTED: Escape ${shop.name} and lose the police`;
+                UI.showBanner('SHOP ROBBED!', `+ ₹${shop.loot.toLocaleString()}`);
+                UI.showSubtitle('SHOP ALARM', '"Police are on the way! Get out of the shop!"', 4000);
+            },
+
+            exitShop() {
+                const shop = this.activeShop;
+                if (!shop) return;
+                if (shop.interiorGroup) shop.interiorGroup.visible = false;
+                this.activeShop = null;
+                this.player.velY = 0;
+                const streetX = shop.door.x - 5.8;
+                this.player.pos.set(streetX, Terrain.surfaceAt(streetX, shop.door.z), shop.door.z);
+                World.playerMesh.position.copy(this.player.pos);
+                World.playerMesh.visible = true;
+                if (this.shopPreviousHud) {
+                    document.getElementById('hud-mode-label').textContent = this.shopPreviousHud.mode;
+                    document.getElementById('hud-weapon-speed').textContent = this.shopPreviousHud.weapon;
+                    document.getElementById('hud-objective').textContent = this.shopPreviousHud.objective;
+                } else {
+                    document.getElementById('hud-mode-label').textContent = 'ON FOOT // EQUIPPED';
+                    document.getElementById('hud-weapon-speed').textContent = '🏏 CRICKET BAT';
+                }
+                this.shopPreviousHud = null;
+                UI.showSubtitle('RAJU BHAI', shop.looted ? '"Got the cash. Now lose the cops!"' : '"Maybe next time. Let us get out of here."', 3000);
+            },
+
+            interact() {
+                if (this.activeShop) {
+                    const shop = this.activeShop;
+                    const dRegister = Math.hypot(this.player.pos.x - shop.registerPos.x, this.player.pos.z - shop.registerPos.z);
+                    const dExit = Math.hypot(this.player.pos.x - shop.exitPos.x, this.player.pos.z - shop.exitPos.z);
+                    if (dRegister < 3.2) this.robShop(shop);
+                    else if (dExit < 3.1) this.exitShop();
+                    else UI.showSubtitle('RAJU BHAI', '"Get closer to the cash register or the exit!"', 2200);
+                    return;
+                }
+
+                if (this.player.inVehicle) {
+                    this.toggleEnterExitVehicle();
+                    return;
+                }
+
+                const nearbyShop = this.getNearestShop(4.8);
+                if (nearbyShop) {
+                    this.enterShop(nearbyShop);
+                    return;
+                }
+                this.toggleEnterExitVehicle();
+            },
+
+            drinkChai() {
+                if (this.health >= 100 && this.stamina >= 100) return;
+                this.health = Math.min(100, this.health + 35);
+                this.stamina = 100;
+                SoundEngine.playCash();
+                UI.showSubtitle('RAJU BHAI', '"Aah! Garam Masala Chai! Energy back to 100%!"', 2800);
+                Achievements.unlock('chai_lover');
+            },
+
+            toggleEnterExitVehicle() {
+                if (this.player.inVehicle) {
+                    // Exit current vehicle safely to the left
+                    const v = this.player.inVehicle;
+                    this.player.pos.set(
+                        v.mesh.position.x - Math.cos(v.mesh.rotation.y) * 2.4,
+                        0,
+                        v.mesh.position.z + Math.sin(v.mesh.rotation.y) * 2.4
+                    );
+                    World.playerMesh.visible = true;
+                    World.playerMesh.position.copy(this.player.pos);
+                    this.player.inVehicle = null;
+                    document.getElementById('hud-mode-label').textContent = 'ON FOOT // EQUIPPED';
+                    document.getElementById('hud-weapon-speed').textContent = '🏏 CRICKET BAT';
+                    return;
+                }
+
+                // Find closest vehicle within 4.5 meters
+                let closest = null;
+                let bestDist = 4.6;
+                for (const v of World.vehicles) {
+                    const d = this.player.pos.distanceTo(v.mesh.position);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        closest = v;
+                    }
+                }
+
+                if (closest) {
+                    this.player.inVehicle = closest;
+                    World.playerMesh.visible = false;
+                    SoundEngine.playIndianHorn(closest.type === 'rickshaw');
+                    document.getElementById('hud-mode-label').textContent = `DRIVING // ${closest.name.toUpperCase()}`;
+                    if (closest.isPolice) {
+                        this.setWantedLevel(Math.max(this.wantedLevel, 2));
+                    }
+                }
+            },
+
+            collidesWithBuilding(x, z, radius = 1.1) {
+                if (this.activeShop && this.player.pos.y > this.activeShop.interiorY - 5) {
+                    const b = this.activeShop.interiorBounds;
+                    return x - radius < b.minX || x + radius > b.maxX || z - radius < b.minZ || z + radius > b.maxZ;
+                }
+                if (Terrain.ready) {
+                    if (Math.abs(x) > 2000 || Math.abs(z) > 2000) return true;
+                    if (Terrain.cityDist(x, z) > 0 && Terrain.blocked(x, z, radius)) return true;
+                } else if (Math.abs(x) > 174 || Math.abs(z) > 174) return true;
+                for (const b of World.buildings) {
+                    if (x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+
+            update(dt) {
+                if (!this.started || this.paused) return;
+
+                World.updateDayNight(dt);
+
+                const forwardInput = (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0) - (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0);
+                const turnInput = (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0) - (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0);
+
+                if (!this.player.inVehicle) {
+                    /* -------- CAMERA-RELATIVE ON-FOOT MOVEMENT -------- */
+                    const sprinting = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) && this.stamina > 5;
+                    const swimming = this.activeShop ? false : Terrain.inWater(this.player.pos.x, this.player.pos.z);
+                    const steep = this.activeShop ? 0 : Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
+                    const moveSpeed = swimming ? 4.8 : (sprinting ? 14.5 : 8.5) / (1 + steep);
+                    if (sprinting && (forwardInput !== 0 || turnInput !== 0)) {
+                        this.stamina = Math.max(0, this.stamina - dt * 22);
+                    } else {
+                        this.stamina = Math.min(100, this.stamina + dt * 14);
+                    }
+
+                    if (this.isPointerLocked) {
+                        // With Pointer Lock active, WASD moves relative to camera view direction
+                        const strafeInput = (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0) - (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0);
+                        if (forwardInput !== 0 || strafeInput !== 0) {
+                            const camForwardX = Math.sin(this.cameraYaw);
+                            const camForwardZ = Math.cos(this.cameraYaw);
+                            const camRightX = -Math.cos(this.cameraYaw);
+                            const camRightZ = Math.sin(this.cameraYaw);
+
+                            let moveX = camForwardX * forwardInput + camRightX * strafeInput;
+                            let moveZ = camForwardZ * forwardInput + camRightZ * strafeInput;
+                            const len = Math.hypot(moveX, moveZ) || 1;
+                            moveX /= len;
+                            moveZ /= len;
+
+                            // Smoothly orient character toward movement direction
+                            const targetRot = Math.atan2(moveX, moveZ);
+                            this.player.rotY = targetRot;
+
+                            const dx = moveX * moveSpeed * dt;
+                            const dz = moveZ * moveSpeed * dt;
+                            if (!this.collidesWithBuilding(this.player.pos.x + dx, this.player.pos.z, 0.7)) {
+                                this.player.pos.x += dx;
+                            }
+                            if (!this.collidesWithBuilding(this.player.pos.x, this.player.pos.z + dz, 0.7)) {
+                                this.player.pos.z += dz;
+                            }
+                        }
+                    } else {
+                        // Keyboard fallback steering when cursor is unlocked
+                        if (turnInput !== 0) {
+                            this.player.rotY += turnInput * 3.1 * dt;
+                            this.cameraYaw = this.player.rotY;
+                        }
+                        if (forwardInput !== 0) {
+                            const dx = Math.sin(this.player.rotY) * forwardInput * moveSpeed * dt;
+                            const dz = Math.cos(this.player.rotY) * forwardInput * moveSpeed * dt;
+                            if (!this.collidesWithBuilding(this.player.pos.x + dx, this.player.pos.z, 0.7)) {
+                                this.player.pos.x += dx;
+                            }
+                            if (!this.collidesWithBuilding(this.player.pos.x, this.player.pos.z + dz, 0.7)) {
+                                this.player.pos.z += dz;
+                            }
+                        }
+                    }
+
+                    // Jump
+                    if (!this.activeShop && this.keys['Space'] && this.player.onGround) {
+                        this.player.velY = 9.5;
+                        this.player.onGround = false;
+                    }
+
+                    // Gravity uses the shop floor while indoors, otherwise the terrain.
+                    this.player.velY -= 24 * dt;
+                    this.player.pos.y += this.player.velY * dt;
+                    const gY = this.activeShop ? this.activeShop.interiorY : Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
+                    if (this.player.pos.y <= gY || (this.player.onGround && this.player.velY <= 0 && this.player.pos.y - gY < 0.6)) {
+                        this.player.pos.y = gY;
+                        this.player.velY = 0;
+                        this.player.onGround = true;
+                    }
+
+                    // Cricket Bat Swing Animation
+                    if (this.player.batSwingTimer > 0) {
+                        this.player.batSwingTimer -= dt;
+                        World.batMesh.rotation.x = Math.sin(this.player.batSwingTimer * 18) * 1.8;
+                    } else {
+                        World.batMesh.rotation.x = 0.5;
+                    }
+
+                    World.playerMesh.position.copy(this.player.pos);
+                    World.playerMesh.rotation.y = this.player.rotY;
+
+                    // Context prompt: shop entry, register robbery, shop exit, or vehicle.
+                    let nearVeh = null;
+                    for (const v of World.vehicles) {
+                        if (this.player.pos.distanceTo(v.mesh.position) < 4.5) {
+                            nearVeh = v;
+                            break;
+                        }
+                    }
+                    const prompt = document.getElementById('interact-prompt');
+                    if (this.activeShop) {
+                        const shop = this.activeShop;
+                        const dRegister = Math.hypot(this.player.pos.x - shop.registerPos.x, this.player.pos.z - shop.registerPos.z);
+                        const dExit = Math.hypot(this.player.pos.x - shop.exitPos.x, this.player.pos.z - shop.exitPos.z);
+                        if (dRegister < 3.2) {
+                            prompt.classList.remove('hidden');
+                            prompt.innerHTML = shop.looted
+                                ? 'CASH REGISTER EMPTY'
+                                : `PRESS <span class="text-amber-400">[F]</span> TO GRAB ₹${shop.loot.toLocaleString()}`;
+                        } else if (dExit < 3.1) {
+                            prompt.classList.remove('hidden');
+                            prompt.innerHTML = 'PRESS <span class="text-emerald-300">[F]</span> TO EXIT SHOP';
+                        } else {
+                            prompt.classList.add('hidden');
+                        }
+                    } else {
+                        const nearShop = this.getNearestShop(4.8);
+                        if (nearShop) {
+                            prompt.classList.remove('hidden');
+                            prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO BREAK INTO ${nearShop.name}`;
+                        } else if (nearVeh) {
+                            prompt.classList.remove('hidden');
+                            prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO DRIVE ${nearVeh.name.toUpperCase()}`;
+                        } else {
+                            prompt.classList.add('hidden');
+                        }
+                    }
+
+                } else {
+                    /* -------- VEHICLE DRIVING PHYSICS -------- */
+                    document.getElementById('interact-prompt').classList.add('hidden');
+                    const v = this.player.inVehicle;
+                    const handbrake = this.keys['Space'];
+
+                    if (forwardInput > 0) {
+                        v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
+                    } else if (forwardInput < 0) {
+                        v.speed = Math.max(-v.maxSpeed * 0.45, v.speed - v.accel * 1.2 * dt);
+                    } else {
+                        v.speed *= Math.pow(0.25, dt); // Natural rolling friction
+                    }
+
+                    if (handbrake) {
+                        v.speed *= Math.pow(0.05, dt);
+                    }
+
+                    const vInWater = Terrain.inWater(v.mesh.position.x, v.mesh.position.z);
+                    let cap = 1;
+                    if (vInWater) cap = 0.45;
+                    else { const sl = Terrain.slopeAt(v.mesh.position.x, v.mesh.position.z); if (sl > 0.6) cap = Math.max(0.3, 1.3 - sl); }
+                    if (Math.abs(v.speed) > v.maxSpeed * cap) v.speed *= Math.pow(0.02, dt);
+
+                    if (Math.abs(v.speed) > 0.6) {
+                        const dir = v.speed >= 0 ? 1 : -1;
+                        v.mesh.rotation.y += turnInput * v.turn * dir * dt;
+                    }
+
+                    const vx = Math.sin(v.mesh.rotation.y) * v.speed * dt;
+                    const vz = Math.cos(v.mesh.rotation.y) * v.speed * dt;
+
+                    if (!this.collidesWithBuilding(v.mesh.position.x + vx, v.mesh.position.z + vz, 1.45)) {
+                        v.mesh.position.x += vx;
+                        v.mesh.position.z += vz;
+                    } else {
+                        v.speed = -v.speed * 0.35; // Bounce off wall
+                        SoundEngine.playPunch();
+                    }
+
+                    // Stunt Ramp Check
+                    let onRamp = false;
+                    for (const r of World.ramps) {
+                        const d = Math.hypot(v.mesh.position.x - r.x, v.mesh.position.z - r.z);
+                        if (d < r.radius && Math.abs(v.speed) > 20) {
+                            onRamp = true;
+                            this.player.velY = 11.5;
+                            this.player.stuntAirborne = true;
+                        }
+                    }
+
+                    if (!onRamp) {
+                        this.player.velY -= 22 * dt;
+                        const gY = Terrain.surfaceAt(v.mesh.position.x, v.mesh.position.z) + (vInWater ? Math.sin(performance.now() / 300) * 0.05 : 0);
+                        v.mesh.position.y = Math.max(gY, v.mesh.position.y + this.player.velY * dt);
+                        if (v.mesh.position.y <= gY + 1e-4) {
+                            if (this.player.stuntAirborne) {
+                                this.player.stuntAirborne = false;
+                                this.addCash(500);
+                                UI.showBanner('INSANE STUNT BONUS!', '+ ₹500');
+                                Achievements.unlock('stunt_master');
+                            }
+                            this.player.velY = 0;
+                        }
+                    }
+                    if (Terrain.ready) {
+                        v.mesh.rotation.order = 'YXZ';
+                        const fwx = Math.sin(v.mesh.rotation.y), fwz = Math.cos(v.mesh.rotation.y);
+                        const hf = Terrain.surfaceAt(v.mesh.position.x + fwx * 2.2, v.mesh.position.z + fwz * 2.2);
+                        const hb = Terrain.surfaceAt(v.mesh.position.x - fwx * 2.2, v.mesh.position.z - fwz * 2.2);
+                        const airborne = v.mesh.position.y > Terrain.surfaceAt(v.mesh.position.x, v.mesh.position.z) + 0.4;
+                        const pitch = airborne ? 0 : -Math.atan2(hf - hb, 4.4);
+                        v.mesh.rotation.x += (pitch - v.mesh.rotation.x) * Math.min(1, dt * 8);
+                    }
+
+                    this.player.pos.copy(v.mesh.position);
+                    this.player.rotY = v.mesh.rotation.y;
+
+                    // Gently auto-align camera behind vehicle while driving if mouse hasn't moved recently
+                    this.mouseIdleTimer += dt;
+                    if (Math.abs(v.speed) > 2 && this.mouseIdleTimer > 1.35) {
+                        const diff = Math.atan2(Math.sin(v.mesh.rotation.y - this.cameraYaw), Math.cos(v.mesh.rotation.y - this.cameraYaw));
+                        this.cameraYaw += diff * Math.min(1, dt * 2.4);
+                    }
+
+                    const kmh = Math.round(Math.abs(v.speed) * 3.2);
+                    document.getElementById('hud-weapon-speed').textContent = `⚡ ${kmh} KM/H`;
+
+                    if (v.type === 'rickshaw' && kmh >= 102) {
+                        Achievements.unlock('tuktuk_king');
+                    }
+                }
+
+                /* -------- POLICE AI PURSUIT -------- */
+                for (const cop of World.policeCars) {
+                    if (this.activeShop || cop === this.player.inVehicle) continue;
+                    const dx = this.player.pos.x - cop.mesh.position.x;
+                    const dz = this.player.pos.z - cop.mesh.position.z;
+                    const dist = Math.hypot(dx, dz);
+
+                    if (this.wantedLevel > 0 && dist > 4.5) {
+                        const targetAngle = Math.atan2(dx, dz);
+                        cop.mesh.rotation.y = targetAngle;
+                        const chaseSpeed = 24 + this.wantedLevel * 2.5;
+                        const stepX = Math.sin(targetAngle) * chaseSpeed * dt;
+                        const stepZ = Math.cos(targetAngle) * chaseSpeed * dt;
+                        if (!this.collidesWithBuilding(cop.mesh.position.x + stepX, cop.mesh.position.z + stepZ, 1.3)) {
+                            cop.mesh.position.x += stepX;
+                            cop.mesh.position.z += stepZ;
+                            cop.mesh.position.y = Terrain.surfaceAt(cop.mesh.position.x, cop.mesh.position.z);
+                        }
+                    } else if (this.wantedLevel > 0 && dist <= 4.5) {
+                        // Cop ram damage
+                        this.health = Math.max(10, this.health - 6 * dt);
+                    }
+                }
+
+                // Wanted Level Cooldown if player escapes far from police
+                if (this.wantedLevel > 0) {
+                    const nearestCop = World.policeCars.reduce((min, c) =>
+                        Math.min(min, this.player.pos.distanceTo(c.mesh.position)), 999);
+                    if (nearestCop > 68) {
+                        this.wantedTimer -= dt;
+                        if (this.wantedTimer <= 0) {
+                            this.setWantedLevel(0);
+                            UI.showBanner('WANTED LEVEL LOST!', 'ESCAPED MUMBAI POLICE');
+                        }
+                    } else {
+                        this.wantedTimer = 14;
+                    }
+                }
+
+                /* -------- COLLECTIBLES & MISSION BEACON CHECK -------- */
+                World.collectibles.forEach(c => {
+                    if (c.collected) return;
+                    c.mesh.rotation.y += 2.2 * dt;
+                    c.mesh.position.y = 1.4 + Math.sin(performance.now() * 0.004 + c.id) * 0.25;
+
+                    if (this.player.pos.distanceTo(c.mesh.position) < 2.8) {
+                        c.collected = true;
+                        c.mesh.visible = false;
+                        Achievements.counters.mangoes++;
+                        this.addCash(1000);
+                        UI.showBanner('GOLDEN MANGO FOUND!', `+ ₹1,000 (${Achievements.counters.mangoes}/5)`);
+                        if (Achievements.counters.mangoes >= 3) {
+                            Achievements.unlock('mango_hunter');
+                        }
+                    }
+                });
+
+                if (!this.campaignComplete) {
+                    World.missionBeacon.rotation.y += 1.5 * dt;
+                    const m = STORY_MISSIONS[this.currentMissionIdx];
+                    const distToTarget = Math.hypot(this.player.pos.x - m.target.x, this.player.pos.z - m.target.z);
+                    if (distToTarget < 4.5) {
+                        this.completeCurrentMission();
+                    }
+                }
+
+                /* -------- SMOOTH 360° POINTER-LOCK ORBIT CAMERA -------- */
+                const baseDist = this.player.inVehicle ? this.cameraDistance + 3.5 : this.cameraDistance;
+                const horizDist = Math.cos(this.cameraPitch) * baseDist;
+                const vertHeight = Math.max(1.2, Math.sin(this.cameraPitch) * baseDist + 1.8);
+
+                const targetCamX = this.player.pos.x - Math.sin(this.cameraYaw) * horizDist;
+                const targetCamZ = this.player.pos.z - Math.cos(this.cameraYaw) * horizDist;
+                const targetCamY = this.player.pos.y + vertHeight;
+
+                World.camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 1 - Math.pow(0.001, dt));
+                const camGround = Terrain.surfaceAt(World.camera.position.x, World.camera.position.z) + 1.1;
+                if (World.camera.position.y < camGround) World.camera.position.y = camGround;
+                World.camera.lookAt(this.player.pos.x, this.player.pos.y + 1.65, this.player.pos.z);
+
+                // Update HUD bars & Radar
+                document.getElementById('hud-health-bar').style.width = `${this.health}%`;
+                document.getElementById('hud-stamina-bar').style.width = `${this.stamina}%`;
+                UI.drawRadar();
+            },
+
+            loop(now) {
+                const real = (now - this.lastTime) / 1000;
+                const dt = Math.min(0.05, real || 0.016);
+                this.lastTime = now;
+                Settings.tick(real);
+
+                this.update(dt);
+                if (World.sky) World.sky.position.copy(World.camera.position);
+                World.renderer.render(World.scene, World.camera);
+                requestAnimationFrame((t) => this.loop(t));
+            }
+        };
+
+        /* -------------------- 7. UI, RADAR & INPUT CONTROLLERS -------------------- */
+        const UI = {
+            subtitleTimeout: null,
+            bannerTimeout: null,
+
+            showSubtitle(speaker, text, duration = 5000) {
+                const box = document.getElementById('subtitle-box');
+                document.getElementById('subtitle-speaker').textContent = speaker;
+                document.getElementById('subtitle-text').textContent = text;
+                box.classList.remove('hidden');
+
+                clearTimeout(this.subtitleTimeout);
+                this.subtitleTimeout = setTimeout(() => box.classList.add('hidden'), duration);
+            },
+
+            showBanner(title, sub) {
+                const el = document.getElementById('center-banner');
+                document.getElementById('banner-title').textContent = title;
+                document.getElementById('banner-sub').textContent = sub;
+                el.style.opacity = '1';
+                el.style.transform = 'translate(-50%, 0) scale(1)';
+
+                clearTimeout(this.bannerTimeout);
+                this.bannerTimeout = setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translate(-50%, 0) scale(0.9)';
+                }, 2600);
+            },
+
+            drawRadar() {
+                const canvas = document.getElementById('radar-canvas');
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width;
+                const h = canvas.height;
+                const cx = w / 2;
+                const cy = h / 2;
+                const scale = 0.65;
+
+                ctx.clearRect(0, 0, w, h);
+
+                // Dark radar background
+                const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, w * 0.7);
+                bg.addColorStop(0, '#2a1450'); bg.addColorStop(1, '#120826');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(Game.player.rotY);
+
+                if (Terrain.ready && Settings.v.radarTerrain) {
+                    const px = Game.player.pos.x, pz = Game.player.pos.z, st = 10;
+                    for (let oy = -130; oy <= 130; oy += st) {
+                        for (let ox = -130; ox <= 130; ox += st) {
+                            const wx = px + ox / scale, wz = pz + oy / scale;
+                            const h = Terrain.heightAt(wx, wz);
+                            let c;
+                            if (Terrain.cityDist(wx, wz) <= 0) c = '#241638';
+                            else if (h < -0.3) c = h < -12 ? '#10285a' : '#1a3a78';
+                            else if (h < 2) c = '#8c7d55';
+                            else if (h < 40) c = '#2f5a3a';
+                            else if (h < 90) c = '#4a6e48';
+                            else c = '#7b8a72';
+                            ctx.fillStyle = c;
+                            ctx.fillRect(ox - st / 2, oy - st / 2, st + 0.5, st + 0.5);
+                        }
+                    }
+                    ctx.strokeStyle = '#f1f5f9';
+                    ctx.lineWidth = 3;
+                    for (const hw of Terrain.core.HW) {
+                        ctx.beginPath();
+                        for (let t = -3; t <= hw.len; t += 12) {
+                            const c = Terrain.core.hwCenter(hw, t);
+                            const sx2 = (c[0] - px) * scale, sy2 = (c[1] - pz) * scale;
+                            if (t === -3) ctx.moveTo(sx2, sy2); else ctx.lineTo(sx2, sy2);
+                        }
+                        ctx.stroke();
+                    }
+                }
+
+                // Road grid relative to player
+                ctx.strokeStyle = '#8a5ab0';
+                ctx.lineWidth = 5;
+                [-120, -60, 0, 60, 120].forEach(c => {
+                    const rx = (c - Game.player.pos.x) * scale;
+                    const rz = (c - Game.player.pos.z) * scale;
+                    ctx.beginPath(); ctx.moveTo(-250, rz); ctx.lineTo(250, rz); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(rx, -250); ctx.lineTo(rx, 250); ctx.stroke();
+                });
+
+                // Vehicles & Police dots
+                World.vehicles.forEach(v => {
+                    const vx = (v.mesh.position.x - Game.player.pos.x) * scale;
+                    const vz = (v.mesh.position.z - Game.player.pos.z) * scale;
+                    ctx.fillStyle = v.isPolice ? '#ff1744' : '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(vx, vz, v.isPolice ? 4 : 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Golden Mangoes
+                World.collectibles.forEach(c => {
+                    if (c.collected) return;
+                    const mx = (c.mesh.position.x - Game.player.pos.x) * scale;
+                    const mz = (c.mesh.position.z - Game.player.pos.z) * scale;
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+                });
+
+                // Active Mission Marker (Yellow Square)
+                if (!Game.campaignComplete) {
+                    const m = STORY_MISSIONS[Game.currentMissionIdx];
+                    const tx = (m.target.x - Game.player.pos.x) * scale;
+                    const tz = (m.target.z - Game.player.pos.z) * scale;
+                    // Clamp to radar edge so player always knows direction
+                    const dist = Math.hypot(tx, tz);
+                    const maxR = 74;
+                    const clampedX = dist > maxR ? (tx / dist) * maxR : tx;
+                    const clampedZ = dist > maxR ? (tz / dist) * maxR : tz;
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 1.5;
+                    ctx.fillRect(clampedX - 5, clampedZ - 5, 10, 10);
+                    ctx.strokeRect(clampedX - 5, clampedZ - 5, 10, 10);
+                }
+
+                ctx.restore();
+
+                // Center Player Arrow
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 7);
+                ctx.lineTo(cx - 5, cy + 5);
+                ctx.lineTo(cx + 5, cy + 5);
+                ctx.closePath();
+                ctx.fill();
+            },
+
+
+            mode: null,
+
+            renderSettings() {
+                this.mode = 'settings';
+                const S = Settings, v = S.v;
+                const title = document.getElementById('modal-title');
+                const body = document.getElementById('modal-body');
+                const top = body.scrollTop;
+                title.textContent = '⚙ SETTINGS & PERFORMANCE';
+                const lit = x => (typeof x === 'string' ? `'${x}'` : x);
+                const on = 'bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a]';
+                const off = 'bg-white/10 text-white/80 hover:bg-white/20';
+                const seg = (key, opts) => `<div class="flex flex-wrap gap-1.5 mt-1.5">` + opts.map(([val, label]) =>
+                    `<button onclick="Settings.set('${key}', ${lit(val)})" class="px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wider transition cursor-pointer ${v[key] === val ? on : off}">${label}</button>`).join('') + `</div>`;
+                const tog = (key, label, desc) => `
+                    <div class="flex items-center justify-between gap-3 py-2">
+                        <div><div class="text-sm font-bold text-white">${label}</div><div class="text-[11px] text-slate-400">${desc}</div></div>
+                        <button onclick="Settings.set('${key}', ${!v[key]})" class="shrink-0 w-11 h-6 rounded-full relative transition cursor-pointer ${v[key] ? 'bg-pink-400' : 'bg-white/20'}">
+                            <span class="absolute top-0.5 ${v[key] ? 'left-[22px]' : 'left-0.5'} w-5 h-5 rounded-full bg-white transition-all"></span>
+                        </button>
+                    </div>`;
+                const row = (label, desc, ctl) => `<div class="py-2"><div class="text-sm font-bold text-white">${label}</div><div class="text-[11px] text-slate-400">${desc}</div>${ctl}</div>`;
+                const head = t => `<div class="pt-3 pb-1 text-[11px] font-extrabold tracking-[0.25em] text-pink-300 border-b border-white/10">${t}</div>`;
+                const presetBtns = ['low', 'medium', 'high', 'ultra'].map(n =>
+                    `<button onclick="Settings.setPreset('${n}')" class="flex-1 px-3 py-2 rounded-xl text-xs font-extrabold tracking-widest uppercase transition cursor-pointer ${S.preset === n ? on : off}">${n}</button>`).join('');
+
+                body.innerHTML = `
+                    <div class="space-y-1 text-white">
+                        <div class="text-[11px] text-slate-300">Game running slowly? Pick <b class="text-amber-300">LOW</b>, or lower the resolution. Changes apply instantly (except the two marked ↻).</div>
+                        <div class="flex gap-2 pt-2">${presetBtns}</div>
+                        <div class="text-[10px] text-slate-500 pt-1">Current: ${S.preset === 'custom' ? 'CUSTOM' : S.preset.toUpperCase()}</div>
+
+                        ${head('GRAPHICS')}
+                        ${row('Render resolution', 'Biggest FPS gain. Lower = faster but blurrier.',
+                            `<div class="flex items-center gap-3 mt-1.5"><input type="range" min="40" max="150" step="5" value="${Math.round(v.resScale * 100)}" class="flex-1 accent-pink-400"
+                                oninput="Settings.set('resScale', this.value/100, true); document.getElementById('res-val').textContent = this.value + '%'"
+                                onchange="Settings.refresh()"><span id="res-val" class="w-12 text-right text-xs font-mono text-amber-200">${Math.round(v.resScale * 100)}%</span></div>`)}
+                        ${row('Shadows', 'Sun shadows follow you. Off is much faster.', seg('shadows', [['off', 'OFF'], ['low', 'LOW'], ['medium', 'MEDIUM'], ['high', 'HIGH']]))}
+                        ${row('View distance', 'How far you can see. Shorter = faster, hazier.', seg('viewDist', [['short', 'SHORT'], ['medium', 'MEDIUM'], ['long', 'LONG'], ['max', 'MAX']]))}
+                        ${row('Trees & rocks', 'Amount of vegetation and boulders.', seg('trees', [[0, 'NONE'], [0.25, '25%'], [0.5, '50%'], [1, '100%']]))}
+
+                        ${head('EFFECTS')}
+                        ${tog('effects', 'Film grain & vignette', 'Cinematic overlay on the whole screen.')}
+                        ${tog('halos', 'Neon roof glow', 'Soft glow halos on building rooftops.')}
+                        ${tog('radarTerrain', 'Minimap terrain', 'Draw sea, land and mountains on the minimap.')}
+
+                        ${head('SYSTEM')}
+                        ${tog('adaptive', 'Auto-adjust resolution', 'Lowers resolution automatically when FPS drops below ~40.')}
+                        ${tog('fps', 'Show FPS counter', 'Frame rate in the top-left corner.')}
+
+                        ${head('↻ NEEDS RELOAD')}
+                        ${row('↻ Terrain detail', 'Ground mesh resolution (also affects load time).', seg('terrain', [[257, 'LOW'], [385, 'MEDIUM'], [513, 'HIGH']]))}
+                        ${tog('aa', '↻ Anti-aliasing', 'Smooths jagged edges. Costs FPS on slow GPUs.')}
+                        ${S.needsReload() ? `<div class="mt-2 p-3 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between gap-3">
+                            <span class="text-[11px] text-amber-200">Reload to apply terrain detail / anti-aliasing. Your game progress will restart.</span>
+                            <button onclick="location.reload()" class="shrink-0 px-4 py-1.5 rounded-full bg-amber-400 text-[#2a0a3a] text-[11px] font-extrabold cursor-pointer">RELOAD NOW</button></div>` : ''}
+
+                        <div class="pt-4 flex justify-between">
+                            <button onclick="Settings.reset()" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold tracking-widest cursor-pointer">RESET TO RECOMMENDED</button>
+                        </div>
+                    </div>`;
+                body.scrollTop = top;
+            },
+
+            toggleMenu(type) {
+                const overlay = document.getElementById('modal-overlay');
+                const title = document.getElementById('modal-title');
+                const body = document.getElementById('modal-body');
+
+                if (!overlay.classList.contains('hidden')) {
+                    this.closeModals();
+                    return;
+                }
+
+                Game.exitLock();
+                Game.paused = true;
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                this.mode = type;
+
+                if (type === 'achievements') {
+                    title.textContent = `🏆 NAYA MUMBAI ACHIEVEMENTS (${Achievements.unlocked.length}/${ACHIEVEMENTS_LIST.length})`;
+                    body.innerHTML = ACHIEVEMENTS_LIST.map(a => {
+                        const done = Achievements.unlocked.includes(a.id);
+                        return `
+                            <div class="p-3 rounded-xl border ${done ? 'bg-amber-500/15 border-amber-400/70' : 'bg-slate-900/80 border-slate-800'} flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-2xl ${done ? '' : 'grayscale opacity-40'}">${a.icon}</span>
+                                    <div>
+                                        <div class="text-xs sm:text-sm font-bold ${done ? 'text-amber-300' : 'text-slate-400'}">${a.title}</div>
+                                        <div class="text-[11px] text-slate-300">${a.desc}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="px-2 py-1 rounded text-[10px] font-bold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-500'}">
+                                        ${done ? 'UNLOCKED' : `+₹${a.reward}`}
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else if (type === 'settings') {
+                    this.renderSettings();
+                } else {
+                    title.textContent = '⏸ GAME PAUSED // NAYA MUMBAI';
+                    body.innerHTML = `
+                        <div class="space-y-3 text-xs sm:text-sm text-slate-300">
+                            <p><strong class="text-amber-300">WASD / Arrows:</strong> Walk, Sprint (+Shift) or Drive Vehicles</p>
+                            <p><strong class="text-cyan-300">F Key:</strong> Break into named shops, grab cash from the register, exit shops, or enter / exit vehicles</p>
+                            <p><strong class="text-fuchsia-300">H Key:</strong> Blast Indian Multi-Tone Horn ("Horn OK Please!")</p>
+                            <p><strong class="text-emerald-300">C Key:</strong> Drink Cutting Chai to restore Health & Stamina</p>
+                            <p><strong class="text-rose-300">E / Left Click:</strong> Swing Cricket Bat (causes chaos & attracts Police!)</p>
+                            <p><strong class="text-amber-300">R Key:</strong> Switch Radio Station (Radio Mirchi 98.3 FM)</p>
+                            <button onclick="UI.renderSettings()" class="mt-2 px-5 py-2 rounded-full bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] text-xs font-extrabold tracking-widest cursor-pointer">⚙ SETTINGS &amp; PERFORMANCE</button>
+                        </div>
+                    `;
+                }
+            },
+
+            closeModals() {
+                this.mode = null;
+                const overlay = document.getElementById('modal-overlay');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                Game.paused = false;
+                if (Game.started) {
+                    Game.requestLock();
+                }
+            }
+        };
+
+        /* -------------------- 8. KEYBOARD, MOUSE & POINTER LOCK LISTENERS -------------------- */
+        document.addEventListener('pointerlockchange', () => {
+            const canvas = document.getElementById('game-canvas');
+            Game.isPointerLocked = (document.pointerLockElement === canvas);
+            const badge = document.getElementById('pointer-lock-badge');
+            if (badge) {
+                if (Game.isPointerLocked) {
+                    badge.textContent = '🎯 MOUSE LOCKED [ESC TO UNLOCK]';
+                    badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 font-bold';
+                } else {
+                    badge.textContent = '🖱️ CLICK SCREEN TO LOCK MOUSE';
+                    badge.className = 'px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 font-bold';
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!Game.started || Game.paused || !Game.isPointerLocked) return;
+            const sensitivity = 0.0024;
+            Game.cameraYaw -= e.movementX * sensitivity;
+            Game.cameraPitch = Math.max(0.06, Math.min(1.18, Game.cameraPitch + e.movementY * sensitivity));
+            Game.mouseIdleTimer = 0;
+        });
+
+        window.addEventListener('wheel', (e) => {
+            if (!Game.started || Game.paused) return;
+            Game.cameraDistance = Math.max(4.5, Math.min(18, Game.cameraDistance + e.deltaY * 0.005));
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+            Game.keys[e.code] = true;
+
+            if (e.code === 'Tab' || e.code === 'KeyM') {
+                e.preventDefault();
+                UI.toggleMenu('achievements');
+            } else if (e.code === 'Escape') {
+                // If pointer was locked, browser unlocks it on ESC; open pause if already unlocked
+                if (!Game.isPointerLocked && Game.started) {
+                    UI.toggleMenu('pause');
+                }
+            }
+
+            if (!Game.started || Game.paused) return;
+
+            if (e.code === 'KeyF') {
+                Game.interact();
+            } else if (e.code === 'KeyH') {
+                if (Game.player.inVehicle) {
+                    SoundEngine.playIndianHorn(Game.player.inVehicle.type === 'rickshaw');
+                    Achievements.counters.horns++;
+                    if (Achievements.counters.horns >= 10) {
+                        Achievements.unlock('horn_ok');
+                    }
+                }
+            } else if (e.code === 'KeyC') {
+                Game.drinkChai();
+            } else if (e.code === 'KeyR') {
+                SoundEngine.cycleRadio();
+            } else if (e.code === 'KeyE') {
+                triggerAttack();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            Game.keys[e.code] = false;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (!Game.started || Game.paused || e.target.tagName === 'BUTTON') return;
+            if (!Game.isPointerLocked) {
+                Game.requestLock();
+                return;
+            }
+            if (e.button === 0) {
+                triggerAttack();
+            }
+        });
+
+        function triggerAttack() {
+            if (Game.player.inVehicle) return;
+            Game.player.batSwingTimer = 0.35;
+            SoundEngine.playPunch();
+
+            // Check if hitting a nearby police car or vehicle to trigger Wanted Stars
+            for (const v of World.vehicles) {
+                if (Game.player.pos.distanceTo(v.mesh.position) < 4.2) {
+                    Game.setWantedLevel(Math.min(5, Game.wantedLevel + 1));
+                    UI.showSubtitle('MUMBAI POLICE', '"Hey! Stop hitting that vehicle! Freeze!"', 3000);
+                    break;
+                }
+            }
+        }
+
+        /* -------------------- 9. INITIALIZE ENGINE ON LOAD -------------------- */
+        window.onload = () => {
+            Achievements.load();
+            Settings.load();
+            World.init();
+            requestAnimationFrame((t) => Game.loop(t));
+        };
+    </script>
+</body>
+</html>
