@@ -106,10 +106,25 @@
 
     <!-- Cinematic grade, vignette & film grain -->
     <div id="cine-overlay"></div>
+    <div id="jail-overlay" class="hidden fixed inset-0 z-[15] pointer-events-none flex flex-col items-center justify-between py-14"
+         style="background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(8,8,20,0.78) 100%);">
+        <div class="text-center">
+            <div class="font-gta text-7xl sm:text-9xl text-white tracking-[0.15em]" style="text-shadow: 0 0 30px #ff3d6e, 0 0 60px #3b82f6;">BUSTED</div>
+            <div id="jail-sub" class="mt-2 text-sm sm:text-base text-slate-200 gta-shadow"></div>
+        </div>
+        <div class="w-[min(420px,86%)] text-center">
+            <div class="flex justify-between text-[11px] font-bold tracking-widest text-white/80 mb-1"><span>SENTENCE</span><span id="jail-time">0s</span></div>
+            <div class="h-2.5 rounded-full bg-white/20 overflow-hidden"><div id="jail-fill" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg,#3b82f6,#ff9a3d);"></div></div>
+            <div id="jail-bail" class="mt-3 text-xs text-amber-200"></div>
+        </div>
+    </div>
     <div id="fps-counter" class="fixed top-2 left-2 z-20 hidden px-2 py-0.5 rounded bg-black/55 text-[11px] font-mono text-emerald-300 pointer-events-none"></div>
 
     <!-- ==================== IN-GAME HUD (GTA VI style) ==================== -->
     <div id="hud-layer" class="fixed inset-0 pointer-events-none z-10 hidden">
+
+        <!-- LEFT: quick-use hotbar -->
+        <div id="hotbar" class="absolute left-5 top-1/2 -translate-y-1/2 flex flex-col gap-2"></div>
 
         <!-- BOTTOM LEFT: Minimap, health & radio -->
         <div class="absolute bottom-5 left-5 flex flex-col items-start gap-2.5">
@@ -147,13 +162,15 @@
             <div class="flex items-center gap-2 pointer-events-auto mb-1">
                 <button onclick="UI.toggleMenu('achievements')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest transition flex items-center gap-1.5">
                     <span>ACHIEVEMENTS</span>
-                    <span id="hud-ach-count" class="bg-white text-black px-1.5 rounded-full text-[10px] font-extrabold">0/12</span>
+                    <span id="hud-ach-count" class="bg-white text-black px-1.5 rounded-full text-[10px] font-extrabold">0/15</span>
                 </button>
+                <button onclick="UI.toggleMenu('properties')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest" title="Properties [P]">⌂ HOUSES</button>
+                <button onclick="UI.toggleMenu('inventory')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest" title="Inventory [I]">🎒</button>
                 <button onclick="UI.toggleMenu('settings')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest" title="Settings">⚙</button>
                 <button onclick="UI.toggleMenu('pause')" class="glass hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-widest">ESC</button>
             </div>
 
-            <div id="hud-clock" class="font-gta text-xl sm:text-2xl text-white/85 gta-shadow leading-none">18:30</div>
+            <div id="hud-clock" class="font-gta text-xl sm:text-2xl text-white/85 gta-shadow leading-none">07:30</div>
             <div id="hud-cash" class="font-gta text-4xl sm:text-5xl text-white gta-shadow leading-none" style="letter-spacing:0.05em;">₹ 2,500</div>
 
             <div id="wanted-stars" class="flex items-center gap-1.5 text-xl sm:text-2xl mt-1 gta-shadow">
@@ -191,8 +208,10 @@
         <div class="absolute bottom-5 right-5 flex flex-col items-end gap-2">
             <div class="glass hidden md:block rounded-2xl px-4 py-3 text-[11px] text-white/85 leading-relaxed text-right">
                 <div><b class="text-amber-200">WASD</b> Move / Drive</div>
-                <div><b class="text-cyan-200">F</b> Enter / Exit / Shop / Break in</div>
+                <div><b class="text-cyan-200">F</b> Enter / Exit / Shop / Home / Sleep</div>
+                <div><b class="text-emerald-200">P</b> Property portfolio & rent</div>
                 <div><b class="text-rose-200">G</b> Hold to rob a register</div>
+                <div><b class="text-pink-200">I</b> Inventory &nbsp;·&nbsp; <b class="text-amber-200">3–6</b> Quick-use</div>
                 <div><b class="text-pink-200">H</b> Horn</div>
                 <div><b class="text-emerald-200">SPACE</b> Jump / Drift</div>
                 <div><b class="text-rose-200">LMB / E</b> Swing Bat</div>
@@ -207,6 +226,10 @@
         </div>
         <div id="heist-bar" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-24 w-56">
             <div class="h-2.5 rounded-full bg-white/20 overflow-hidden"><div id="heist-fill" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg,#ffe27a,#ff3d97);"></div></div>
+        </div>
+        <div id="bust-bar" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-36 w-60 text-center">
+            <div class="text-[10px] font-extrabold tracking-[0.25em] text-rose-300 mb-1 gta-shadow">BEING ARRESTED</div>
+            <div class="h-2.5 rounded-full bg-white/20 overflow-hidden"><div id="bust-fill" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg,#3b82f6,#ff3d6e);"></div></div>
         </div>
     </div>
 
@@ -249,13 +272,13 @@
                 <button onclick="Game.start()" class="title-btn w-full sm:w-auto px-10 py-3 rounded-full text-2xl text-[#2a0a3a] hover:scale-105 transition cursor-pointer shadow-[0_0_34px_rgba(255,150,80,0.65)]"
                         style="background: linear-gradient(90deg,#ffe27a,#ff9a5a,#ff5fa2);">PLAY NAYA MUMBAI</button>
                 <button onclick="UI.toggleMenu('achievements')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">
-                    ACHIEVEMENTS (<span id="start-ach-count">0/12</span>)
+                    ACHIEVEMENTS (<span id="start-ach-count">0/15</span>)
                 </button>
                 <button onclick="UI.toggleMenu('settings')" class="title-btn glass w-full sm:w-auto px-7 py-3 rounded-full text-xl text-white hover:bg-white/20 transition cursor-pointer">⚙ SETTINGS</button>
             </div>
 
             <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[10px] sm:text-[11px] font-bold tracking-[0.25em] text-white/75">
-                <span>AUTO-RICKSHAWS</span><span>·</span><span>SHOP ROBBERIES</span><span>·</span><span>5-STAR POLICE</span><span>·</span><span>OPEN TERRAIN &amp; HIGHWAYS</span><span>·</span><span>DAY &amp; NIGHT CYCLE</span><span>·</span><span>12 ACHIEVEMENTS</span>
+                <span>AUTO-RICKSHAWS</span><span>·</span><span>SHOP ROBBERIES</span><span>·</span><span>POLICE STATIONS &amp; JAIL</span><span>·</span><span>STREET CRIMES</span><span>·</span><span>5-STAR POLICE</span><span>·</span><span>OPEN TERRAIN &amp; HIGHWAYS</span><span>·</span><span>DAY &amp; NIGHT CYCLE</span><span>·</span><span>15 ACHIEVEMENTS</span>
             </div>
         </div>
     </div>
@@ -835,6 +858,9 @@
             { id: 'stunt_master', title: 'Bollywood Stuntman', desc: 'Launch off a stunt ramp across Naya Mumbai.', reward: 1200, icon: '🔥' },
             { id: 'crorepati', title: 'Lakhpati Hustler', desc: 'Accumulate ₹15,000 in cash.', reward: 2500, icon: '💰' },
             { id: 'mango_hunter', title: 'Alphonso Collector', desc: 'Collect 3 Golden Mangoes hidden in the city.', reward: 1500, icon: '🥭' },
+            { id: 'good_citizen', title: 'Good Citizen', desc: 'Report 3 crimes to the police.', reward: 2000, icon: '📣' },
+            { id: 'crime_stopper', title: 'Crime Stopper', desc: 'Detain a criminal and report the crime.', reward: 1500, icon: '🧤' },
+            { id: 'jailbird', title: 'Jailbird', desc: 'Get busted and serve time in Arthur Road Jail.', reward: 500, icon: '⛓️' },
             { id: 'first_heist', title: 'Pehli Chori', desc: 'Break into a shop and empty the register.', reward: 1000, icon: '💰' },
             { id: 'crime_wave', title: 'Crime Wave Bhai', desc: 'Rob 5 shops across Naya Mumbai.', reward: 3000, icon: '🦹' },
             { id: 'king_mumbai', title: 'King of Naya Mumbai', desc: 'Complete all 5 Storyline Missions.', reward: 10000, icon: '👑' }
@@ -1825,7 +1851,8 @@ const Terrain = {
                 s.state = 'looted'; s.cool = 150; s.progress = 0;
                 s.regScreen.material.color.set('#ff3b3b');
                 Game.addCash(amt);
-                UI.showBanner('SHOP ROBBED!', `+ ₹${amt.toLocaleString('en-IN')}`);
+                const drop = Inventory.addLoot(s.name);
+                UI.showBanner('SHOP ROBBED!', `+ ₹${amt.toLocaleString('en-IN')}${drop ? '  ·  ' + drop.icon + ' ' + drop.name : ''}`);
                 this.robbed++;
                 Achievements.unlock('first_heist');
                 if (this.robbed >= 5) Achievements.unlock('crime_wave');
@@ -1886,16 +1913,22 @@ const Terrain = {
             buy(idx) {
                 const s = UI.shop; if (!s) return;
                 const it = this.menu(s.name)[idx]; if (!it) return;
+                const id = Inventory.idOf(it);
                 if (Game.cash < it.p) { UI.shopMsg = 'Not enough cash!'; UI.renderShop(); return; }
-                if (it.wanted && Game.wantedLevel === 0) { UI.shopMsg = "You're not wanted right now — no need for that."; UI.renderShop(); return; }
+                if (!Inventory.canAdd(id)) { UI.shopMsg = 'Your inventory is full!'; UI.renderShop(); return; }
                 Game.addCash(-it.p, false);
-                if (it.hp) Game.health = Math.min(100, Game.health + it.hp);
-                if (it.st) Game.stamina = 100;
-                if (it.hours) World.gameTimeMinutes = (World.gameTimeMinutes + it.hours * 60) % (24 * 60);
-                if (it.wanted) Game.setWantedLevel(Math.max(0, Game.wantedLevel - it.wanted));
-                document.getElementById('hud-health-bar').style.width = `${Game.health}%`;
+                Inventory.add(id);
                 SoundEngine.playCash();
-                UI.shopMsg = `Bought ${it.n}!`;
+                UI.shopMsg = `Bought ${it.n} — added to your inventory`;
+                UI.renderShop();
+            },
+            sell(slotIdx) {
+                const sl = Inventory.slots[slotIdx]; if (!sl) return;
+                const d = Inventory.def(sl.id); if (!d || d.type !== 'loot') return;
+                const price = Math.round(d.value * 0.6 / 10) * 10;
+                Inventory.remove(sl.id, 1);
+                Game.addCash(price, true);
+                UI.shopMsg = `Sold ${d.name} for ₹${price.toLocaleString('en-IN')}`;
                 UI.renderShop();
             },
 
@@ -2018,7 +2051,7 @@ const Terrain = {
                     const n = {
                         b, t: Math.random() * 4 * this.L, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.1 + Math.random() * 0.7,
                         state: 'walk', timer: 0, idleCool: 4 + Math.random() * 12, x: 0, z: 0, yaw: 0, phase: Math.random() * 6.28,
-                        vx: 0, vz: 0, pitch: 0, type: (Math.random() * this.TYPES.length) | 0, sc: 0.93 + Math.random() * 0.14, moving: 1
+                        vx: 0, vz: 0, pitch: 0, shirt, type: (Math.random() * this.TYPES.length) | 0, sc: 0.93 + Math.random() * 0.14, moving: 1
                     };
                     this.ringPos(b, n.t, n); this.list.push(n);
                 }
@@ -2036,10 +2069,16 @@ const Terrain = {
                 this.mTorso.count = this.active; this.mHead.count = this.active; this.mLeg.count = this.active * 2; this.mArm.count = this.active * 2;
             },
 
-            knock(n, vx, vz) {
+            tint(n, hex) {
+                const i = this.list.indexOf(n); if (i < 0) return;
+                const c = new THREE.Color(hex);
+                this.mTorso.setColorAt(i, c); this.mArm.setColorAt(i * 2, c); this.mArm.setColorAt(i * 2 + 1, c);
+                this.mTorso.instanceColor.needsUpdate = true; this.mArm.instanceColor.needsUpdate = true;
+            },
+            knock(n, vx, vz, silent) {
                 if (n.state === 'down' || n.state === 'getup') return;
                 n.state = 'down'; n.timer = 3 + Math.random() * 1.5; n.vx = vx; n.vz = vz;
-                if (this.hitCool <= 0) {
+                if (!silent && this.hitCool <= 0) {
                     this.hitCool = 1.5;
                     SoundEngine.playPunch();
                     if (Game.wantedLevel === 0) Game.setWantedLevel(1);
@@ -2078,7 +2117,7 @@ const Terrain = {
                     }
 
                     let moving = 0, targetPitch = 0;
-                    if (n.state === 'walk' || n.state === 'idle' || n.state === 'flee') {
+                    if (n.state === 'walk' || n.state === 'idle' || n.state === 'flee' || n.state === 'stalk' || n.state === 'escape') {
                         let step = 0;
                         if (n.state === 'walk') {
                             n.idleCool -= dt;
@@ -2087,12 +2126,24 @@ const Terrain = {
                             moving = step > 0 ? 1 : 0;
                         } else if (n.state === 'idle') {
                             n.timer -= dt; if (n.timer <= 0) { n.state = 'walk'; n.idleCool = 8 + Math.random() * 12; }
-                        } else {
+                        } else if (n.state === 'flee') {
                             n.timer -= dt;
                             this.ringPos(n.b, n.t + 0.6, o); this.ringPos(n.b, n.t - 0.6, o2);
                             n.dir = Math.hypot(o.x - pp.x, o.z - pp.z) >= Math.hypot(o2.x - pp.x, o2.z - pp.z) ? 1 : -1;
                             step = 4.3 * dt; moving = 1.6;
                             if (n.timer <= 0) { n.state = 'walk'; n.idleCool = 6; }
+                        } else if (n.state === 'escape') {
+                            n.timer -= dt; step = 5.2 * dt; moving = 1.7;
+                            if (n.timer <= 0) Crimes.endEscape(n);
+                        } else {
+                            // stalking a victim
+                            n.timer -= dt;
+                            const v = n.crime.victim;
+                            this.ringPos(n.b, n.t + 0.6, o); this.ringPos(n.b, n.t - 0.6, o2);
+                            n.dir = Math.hypot(o.x - v.x, o.z - v.z) <= Math.hypot(o2.x - v.x, o2.z - v.z) ? 1 : -1;
+                            step = 2.7 * dt; moving = 1.2;
+                            if (Math.hypot(n.x - v.x, n.z - v.z) < 1.3) Crimes.commit(n);
+                            else if (n.timer <= 0) Crimes.abort(n);
                         }
                         n.t += n.dir * step;
                         this.ringPos(n.b, n.t, o); this.ringPos(n.b, n.t + n.dir * 0.4, o2);
@@ -2149,6 +2200,486 @@ const Terrain = {
             }
         };
 
+        /* ===================== POLICE STATIONS & JAIL ===================== */
+        const PoliceHQ = {
+            stations: [], jail: null, active: false, sentence: 0, total: 0, bail: 0, bust: 0, t: 0, oldCam: 10,
+            cell: { x: 0, z: 0 }, exit: { x: 0, z: 0 }, beacons: [], flags: [], spots: [], arrests: 0,
+
+            rot(st, lx, lz) { const c = Math.cos(st.yaw), s = Math.sin(st.yaw); return { x: st.x + lx * c + lz * s, z: st.z - lx * s + lz * c }; },
+
+            textTex(lines, bg, fg, accent, w, h) {
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                const g = c.getContext('2d');
+                g.fillStyle = bg; g.fillRect(0, 0, w, h);
+                g.strokeStyle = accent; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+                g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+                lines.forEach((ln, i) => {
+                    g.font = `bold ${ln.size}px "Bebas Neue", "Chakra Petch", sans-serif`;
+                    g.fillText(ln.text, w / 2, ln.y);
+                });
+                const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+            },
+            flagTex() {
+                const c = document.createElement('canvas'); c.width = 96; c.height = 64;
+                const g = c.getContext('2d');
+                g.fillStyle = '#ff9933'; g.fillRect(0, 0, 96, 22); g.fillStyle = '#ffffff'; g.fillRect(0, 21, 96, 22); g.fillStyle = '#138808'; g.fillRect(0, 42, 96, 22);
+                g.strokeStyle = '#000080'; g.lineWidth = 2; g.beginPath(); g.arc(48, 32, 8, 0, Math.PI * 2); g.stroke();
+                for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(48, 32); g.lineTo(48 + Math.cos(a) * 8, 32 + Math.sin(a) * 8); g.stroke(); }
+                return new THREE.CanvasTexture(c);
+            },
+
+            person(shirt, pants, cap) {
+                const B = new THREE.BoxGeometry(1, 1, 1), g = new THREE.Group();
+                const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+                const part = (m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(B, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; g.add(o); return o; };
+                part(mat(shirt), 0, 1.05, 0, 0.5, 0.9, 0.3); part(mat(pants), 0, 0.3, 0, 0.4, 0.6, 0.28);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat('#c68642')); head.position.y = 1.78; head.castShadow = true; g.add(head);
+                if (cap) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.14, 10), mat(cap)); c.position.y = 1.97; g.add(c); }
+                part(mat('#c68642'), -0.33, 1.05, 0, 0.14, 0.7, 0.14); part(mat('#c68642'), 0.33, 1.05, 0, 0.14, 0.7, 0.14);
+                return g;
+            },
+
+            /* ---------- police station ---------- */
+            buildStation(scene, colliders, cfg) {
+                const B = new THREE.BoxGeometry(1, 1, 1), g = new THREE.Group();
+                g.position.set(cfg.x, 0, cfg.z); g.rotation.y = cfg.yaw; scene.add(g);
+                const std = (c, r = 0.75, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, extra || {}));
+                const cream = std('#e8e2d2'), navy = std('#1d3a6b', 0.6), stone = std('#b9b3a6'), glow = std('#7fb6ff', 0.2, { emissive: '#2a5cff', emissiveIntensity: 0.55, metalness: 0.4 });
+                const add = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(B, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+                add(cream, 0, 3.5, 0, 20, 7, 13); add(navy, 0, 0.6, 0, 20.3, 1.2, 13.3); add(navy, 0, 7.25, 0, 20.6, 0.5, 13.6);
+                add(navy, 0, 4.5, 8.0, 7.4, 0.35, 3.4); add(stone, -3.1, 2.25, 9.3, 0.45, 4.5, 0.45); add(stone, 3.1, 2.25, 9.3, 0.45, 4.5, 0.45);
+                add(stone, 0, 0.15, 9.0, 7, 0.3, 3.6);
+                add(glow, 0, 1.6, 6.56, 2.6, 3.0, 0.15);
+                [-7.5, -4.2, 4.2, 7.5].forEach(x => { add(glow, x, 2.3, 6.56, 2.0, 1.7, 0.12); add(glow, x, 5.0, 6.56, 2.0, 1.7, 0.12); });
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.25), new THREE.MeshBasicMaterial({
+                    map: this.textTex([{ text: cfg.name, size: 52, y: 40 }, { text: 'MUMBAI POLICE  ·  DIAL 100', size: 24, y: 78 }], '#10306b', '#ffffff', '#f5c542', 640, 110)
+                }));
+                sign.position.set(0, 6.45, 6.62); g.add(sign);
+                // roof beacons
+                const bm = c => new THREE.MeshBasicMaterial({ color: c });
+                const red = new THREE.Mesh(B, bm('#ff2a2a')), blue = new THREE.Mesh(B, bm('#2a6cff'));
+                red.scale.set(1.6, 0.6, 0.8); blue.scale.set(1.6, 0.6, 0.8);
+                red.position.set(-7.5, 7.8, 5); blue.position.set(7.5, 7.8, 5); g.add(red, blue);
+                this.beacons.push({ red, blue });
+                // flag
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 11, 6), std('#c9c9c9', 0.4, { metalness: 0.6 }));
+                pole.position.set(8.8, 5.5, 8.2); pole.castShadow = true; g.add(pole);
+                const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ map: this.flagTex(), side: THREE.DoubleSide }));
+                flag.geometry.translate(1.2, 0, 0); flag.position.set(8.8, 10.1, 8.2); g.add(flag); this.flags.push(flag);
+                // apron + parked cars + guards
+                const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 11), std('#2b2d34', 0.95)); apron.rotation.x = -Math.PI / 2; apron.position.set(0, 0.03, 12); apron.receiveShadow = true; g.add(apron);
+                [-6, 6].forEach(x => { const car = World.createVehicleMesh('police'); car.position.set(x, 0.02, 12.8); g.add(car); });
+                [-2.9, 2.9].forEach(x => { const p = this.person('#b59a62', '#6b5a3a', '#1d3a6b'); p.position.set(x, 0, 8.4); g.add(p); });
+
+                // collider (axis aligned in world space)
+                const swap = Math.abs(Math.sin(cfg.yaw)) > 0.5, hw = swap ? 6.5 : 10, hd = swap ? 10 : 6.5;
+                colliders.push({ minX: cfg.x - hw - 0.6, maxX: cfg.x + hw + 0.6, minZ: cfg.z - hd - 0.6, maxZ: cfg.z + hd + 0.6 });
+
+                const st = { name: cfg.name, x: cfg.x, z: cfg.z, yaw: cfg.yaw };
+                st.door = this.rot(st, 0, 10.6);
+                st.slots = [this.rot(st, -6, 14.5), this.rot(st, 6, 14.5), this.rot(st, 0, 16.5)];
+                this.stations.push(st);
+            },
+
+            /* ---------- jail compound ---------- */
+            buildJail(scene, colliders, jx, jz) {
+                const hx = 12, hz = 18, B = new THREE.BoxGeometry(1, 1, 1);
+                const std = (c, r = 0.85, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, extra || {}));
+                const concrete = std('#8f8a80'), dark = std('#3c3a40', 0.7, { metalness: 0.4 });
+                const add = (mat, x, y, z, sx, sy, sz, cast = true) => { const m = new THREE.Mesh(B, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
+                const mk = (x0, x1, z0, z1) => colliders.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 });
+
+                // outer walls (+ razor wire strip on top)
+                add(concrete, jx, 2.75, jz - hz, 2 * hx + 0.9, 5.5, 0.9); add(concrete, jx, 2.75, jz + hz, 2 * hx + 0.9, 5.5, 0.9);
+                add(concrete, jx - hx, 2.75, jz, 0.9, 5.5, 2 * hz); 
+                add(concrete, jx + hx, 2.75, jz - (hz + 2.5) / 2, 0.9, 5.5, hz - 2.5); add(concrete, jx + hx, 2.75, jz + (hz + 2.5) / 2, 0.9, 5.5, hz - 2.5);
+                [[jx, jz - hz, 2 * hx + 1, 0.3], [jx, jz + hz, 2 * hx + 1, 0.3], [jx - hx, jz, 0.3, 2 * hz], [jx + hx, jz - (hz + 2.5) / 2, 0.3, hz - 2.5], [jx + hx, jz + (hz + 2.5) / 2, 0.3, hz - 2.5]]
+                    .forEach(([x, z, sx, sz]) => add(dark, x, 5.8, z, sx, 0.5, sz, false));
+                mk(jx - hx - 0.6, jx + hx + 0.6, jz - hz - 0.6, jz - hz + 0.6); mk(jx - hx - 0.6, jx + hx + 0.6, jz + hz - 0.6, jz + hz + 0.6);
+                mk(jx - hx - 0.6, jx - hx + 0.6, jz - hz, jz + hz);
+                mk(jx + hx - 0.6, jx + hx + 0.6, jz - hz, jz - 2.5); mk(jx + hx - 0.6, jx + hx + 0.6, jz + 2.5, jz + hz);
+                // steel gate
+                [-1.25, 1.25].forEach(s => add(dark, jx + hx, 2.1, jz + s, 0.5, 4.2, 2.5));
+                mk(jx + hx - 0.5, jx + hx + 0.5, jz - 2.5, jz + 2.5);
+                const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.1), new THREE.MeshBasicMaterial({
+                    map: this.textTex([{ text: 'ARTHUR ROAD JAIL', size: 54, y: 52 }], '#1c1a22', '#ffffff', '#ff7a1a', 640, 100)
+                }));
+                gateSign.position.set(jx + hx + 0.55, 6.9, jz); gateSign.rotation.y = Math.PI / 2; scene.add(gateSign);
+
+                // watch towers + searchlights
+                [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
+                    const tx = jx + sx * hx, tz = jz + sz * hz;
+                    add(concrete, tx, 4.5, tz, 2.2, 9, 2.2); add(dark, tx, 10.1, tz, 3.8, 2.2, 3.8); add(std('#6b3a2a'), tx, 11.6, tz, 4.4, 0.5, 4.4);
+                    mk(tx - 1.7, tx + 1.7, tz - 1.7, tz + 1.7);
+                    if (i === 1 || i === 2) {
+                        const pivot = new THREE.Group(); pivot.position.set(tx, 10.4, tz);
+                        const geo = new THREE.ConeGeometry(5, 20, 20, 1, true); geo.translate(0, -10, 0);
+                        const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+                        cone.rotation.x = 1.0; pivot.add(cone); scene.add(pivot); this.spots.push(pivot);
+                    }
+                });
+
+                // courtyard floor
+                const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * hx, 2 * hz), std('#5d5a55', 0.95));
+                floor.rotation.x = -Math.PI / 2; floor.position.set(jx, 0.03, jz); floor.receiveShadow = true; scene.add(floor);
+
+                // three barred cells
+                const cX = jx - 5, cells = [jz - 6, jz, jz + 6], parts = [];
+                const bar = (x, y, z, sx, sy, sz) => parts.push(Terrain.part(new THREE.BoxGeometry(sx, sy, sz), '#2b2b30', x, y, z));
+                cells.forEach(cz => {
+                    for (let o = -2.7; o <= 2.71; o += 0.45) {
+                        bar(cX + 2.7, 1.6, cz + o, 0.08, 3.2, 0.08); bar(cX - 2.7, 1.6, cz + o, 0.08, 3.2, 0.08);
+                        bar(cX + o, 1.6, cz + 2.7, 0.08, 3.2, 0.08); bar(cX + o, 1.6, cz - 2.7, 0.08, 3.2, 0.08);
+                    }
+                    [0.5, 1.7, 3.2].forEach(y => {
+                        bar(cX + 2.7, y, cz, 0.1, 0.1, 5.5); bar(cX - 2.7, y, cz, 0.1, 0.1, 5.5);
+                        bar(cX, y, cz + 2.7, 5.5, 0.1, 0.1); bar(cX, y, cz - 2.7, 5.5, 0.1, 0.1);
+                    });
+                    const fl = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), std('#6a665e', 0.9));
+                    fl.rotation.x = -Math.PI / 2; fl.position.set(cX, 0.05, cz); fl.receiveShadow = true; scene.add(fl);
+                    add(std('#5b6d8a'), cX - 1.4, 0.25, cz + 1.4, 2.2, 0.4, 1.0); add(std('#e8e4d8'), cX - 2.0, 0.5, cz + 1.4, 0.5, 0.15, 0.7);
+                    const toilet = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.4, 10), std('#d8d8d8')); toilet.position.set(cX - 2.1, 0.25, cz - 1.8); scene.add(toilet);
+                    mk(cX - 2.8, cX + 2.8, cz - 2.8, cz - 2.6); mk(cX - 2.8, cX + 2.8, cz + 2.6, cz + 2.8);
+                    mk(cX - 2.8, cX - 2.6, cz - 2.8, cz + 2.8); mk(cX + 2.6, cX + 2.8, cz - 2.8, cz + 2.8);
+                });
+                const bars = new THREE.Mesh(Terrain.mergeParts(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6 }));
+                bars.castShadow = true; scene.add(bars);
+
+                // prisoners + gate guard
+                [jz - 6, jz + 6].forEach(cz => { const p = this.person('#ff8a1f', '#ff8a1f', null); p.position.set(cX + 0.5, 0.05, cz); p.rotation.y = Math.PI / 2; scene.add(p); });
+                const guard = this.person('#b59a62', '#6b5a3a', '#1d3a6b'); guard.position.set(jx + hx + 1.8, 0, jz + 3.6); guard.rotation.y = Math.PI / 2; scene.add(guard);
+
+                this.jail = { x: jx, z: jz, hx, hz };
+                this.cell = { x: cX, z: jz };
+                this.exit = { x: jx + hx + 5, z: jz };
+            },
+
+            build(scene, colliders) {
+                this.buildStation(scene, colliders, { x: 152, z: 70, yaw: -Math.PI / 2, name: 'COLABA POLICE STATION' });
+                this.buildStation(scene, colliders, { x: -64, z: -152, yaw: 0, name: 'BANDRA POLICE STATION' });
+                this.buildJail(scene, colliders, -154, 20);
+            },
+
+            nearest(x, z) {
+                let best = null, bd = 1e9;
+                for (const st of this.stations) { const d = Math.hypot(st.x - x, st.z - z); if (d < bd) { bd = d; best = st; } }
+                return best ? { st: best, dist: bd } : null;
+            },
+
+            /* ---------- arrest / jail ---------- */
+            pressF() {
+                const P = Game.player;
+                if (this.active || P.inVehicle) return false;
+                for (const st of this.stations) {
+                    if (Math.hypot(P.pos.x - st.door.x, P.pos.z - st.door.z) < 3.4) {
+                        if (Game.wantedLevel > 0) { this.arrest(true); return true; }
+                        if (Crimes.pending().length) { Crimes.report(); return true; }
+                    }
+                }
+                return false;
+            },
+            arrest(surrendered) {
+                if (this.active || !this.jail) return;
+                const P = Game.player, stars = Math.max(1, Game.wantedLevel);
+                if (P.inVehicle) { P.inVehicle.speed = 0; Game.toggleEnterExitVehicle(); }
+                const fine = Math.min(Game.cash, Math.min(3000, Math.round(Game.cash * 0.1 / 10) * 10 + 100 * stars));
+                Game.addCash(-fine, false);
+                this.total = this.sentence = Math.max(15, stars * 10);
+                this.bail = 500 + 500 * stars;
+                this.active = true; this.bust = 0; this.arrests++;
+                Game.setWantedLevel(0);
+                P.pos.set(this.cell.x, 0, this.cell.z); P.velY = 0; P.rotY = -Math.PI / 2; Game.cameraYaw = P.rotY;
+                this.oldCam = Game.cameraDistance; Game.cameraDistance = Math.min(Game.cameraDistance, 7.5);
+                document.getElementById('jail-overlay').classList.remove('hidden');
+                document.getElementById('jail-sub').textContent = `${surrendered ? 'You surrendered' : 'Caught by Mumbai Police'} — fined ₹${fine.toLocaleString('en-IN')}`;
+                SoundEngine.playTone(190, 0.5, 'sawtooth', 0.12); SoundEngine.playTone(140, 0.7, 'square', 0.08, 0.2);
+                Achievements.unlock('jailbird');
+            },
+            release(paid) {
+                const P = Game.player;
+                this.active = false;
+                P.pos.set(this.exit.x, 0, this.exit.z); P.velY = 0; P.rotY = Math.PI / 2; Game.cameraYaw = P.rotY;
+                Game.cameraDistance = this.oldCam;
+                document.getElementById('jail-overlay').classList.add('hidden');
+                UI.showBanner(paid ? 'BAIL PAID!' : 'RELEASED!', paid ? 'FREE TO GO' : 'SENTENCE SERVED — STAY OUT OF TROUBLE');
+            },
+
+            /* ---------- per frame ---------- */
+            update(dt) {
+                this.t += dt;
+                const P = Game.player, veh = P.inVehicle;
+                // station beacons, flags, searchlights
+                const flash = Math.floor(this.t * (Game.wantedLevel > 0 ? 6 : 1.5)) % 2 === 0;
+                this.beacons.forEach(b => { b.red.visible = flash; b.blue.visible = !flash; });
+                this.flags.forEach(f => { f.rotation.y = Math.sin(this.t * 2.2) * 0.35; });
+                this.spots.forEach((s, i) => { s.rotation.y += dt * (i ? -0.7 : 0.8); });
+
+                if (this.active) {
+                    this.sentence -= dt;
+                    const dx = P.pos.x - this.cell.x, dz = P.pos.z - this.cell.z;
+                    if (Math.hypot(dx, dz) > 5) { P.pos.x = this.cell.x; P.pos.z = this.cell.z; }
+                    document.getElementById('jail-time').textContent = `${Math.max(0, Math.ceil(this.sentence))}s`;
+                    document.getElementById('jail-fill').style.width = `${Math.max(0, (1 - this.sentence / this.total) * 100)}%`;
+                    const can = Game.cash >= this.bail;
+                    document.getElementById('jail-bail').innerHTML = can
+                        ? `Press <b class="text-white">[B]</b> to pay bail — ₹${this.bail.toLocaleString('en-IN')}`
+                        : `Bail is ₹${this.bail.toLocaleString('en-IN')} — you can't afford it, serve your time.`;
+                    if (can && Game.keys['KeyB']) { Game.addCash(-this.bail, false); this.release(true); return; }
+                    if (this.sentence <= 0) this.release(false);
+                    return;
+                }
+
+                // arrest meter: cops closing in while you're slow or on foot
+                if (Game.wantedLevel > 0) {
+                    let close = false;
+                    for (const c of World.policeCars) {
+                        if (c === veh) continue;
+                        if (Math.hypot(c.mesh.position.x - P.pos.x, c.mesh.position.z - P.pos.z) < 5) { close = true; break; }
+                    }
+                    const spd = veh ? Math.abs(veh.speed) : 0;
+                    if (close && spd < 12) this.bust += dt / 5; else this.bust = Math.max(0, this.bust - dt * 0.7);
+                } else this.bust = Math.max(0, this.bust - dt);
+                const bb = document.getElementById('bust-bar');
+                if (bb) { bb.classList.toggle('hidden', !(this.bust > 0.03)); if (this.bust > 0.03) document.getElementById('bust-fill').style.width = `${Math.min(100, this.bust * 100)}%`; }
+                if (this.bust >= 1) { this.arrest(false); return; }
+
+                // surrender prompt at a station
+                if (!veh && (Game.wantedLevel > 0 || Crimes.pending().length)) {
+                    for (const st of this.stations) {
+                        if (Math.hypot(P.pos.x - st.door.x, P.pos.z - st.door.z) < 3.4) {
+                            const el = document.getElementById('interact-prompt');
+                            el.classList.remove('hidden');
+                            el.innerHTML = Game.wantedLevel > 0
+                                ? `PRESS <span class="text-amber-300">[F]</span> TO SURRENDER — ${st.name}`
+                                : `PRESS <span class="text-amber-300">[F]</span> TO REPORT ${Crimes.pending().length > 1 ? Crimes.pending().length + ' CRIMES' : 'THE CRIME'} — ${st.name}`;
+                            break;
+                        }
+                    }
+                }
+            }
+        };
+
+        /* ===================== INVENTORY ===================== */
+        const Inventory = {
+            MAX_SLOTS: 12, STACK: 9, slots: [], items: null,
+
+            LOOT: {
+                'MAMA CHAI TAPRI': [['premium_tea', '🍵', 'Premium Tea Box', 150]],
+                'BOLLYWOOD CINEMA': [['movie_poster', '🖼️', 'Signed Movie Poster', 600]],
+                'SHARMA SWEETS': [['silver_tray', '🥈', 'Silver Sweet Tray', 500]],
+                'MUMBAI ELECTRONICS': [['stolen_phone', '📱', 'Stolen Phone', 1200], ['laptop', '💻', 'Laptop', 2200]],
+                'DESI DHABA': [['brass_handi', '🍲', 'Brass Handi', 300]],
+                'TAJ JEWELLERS': [['gold_chain', '📿', 'Gold Chain', 2500], ['diamond_ring', '💍', 'Diamond Ring', 4000]],
+                'FILM CITY STUDIO': [['camera_lens', '📷', 'Film Camera Lens', 1800]],
+                'ROYAL PAAN SHOP': [['silver_paan_box', '🌿', 'Silver Paan Box', 250]]
+            },
+
+            idOf(it) { return it.n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); },
+
+            init() {
+                if (this.items) return;
+                this.items = {};
+                for (const shop in Heist.MENU) {
+                    Heist.MENU[shop].forEach(it => {
+                        this.items[this.idOf(it)] = { id: this.idOf(it), type: 'consumable', icon: it.i, name: it.n, desc: it.d, hp: it.hp, st: it.st, hours: it.hours, wanted: it.wanted, price: it.p };
+                    });
+                }
+                for (const shop in this.LOOT) {
+                    this.LOOT[shop].forEach(([id, icon, name, value]) => {
+                        this.items[id] = { id, type: 'loot', icon, name, desc: 'Stolen goods. Sell it at any open shop.', value };
+                    });
+                }
+                this.items.golden_mango = { id: 'golden_mango', type: 'consumable', icon: '🥭', name: 'Golden Alphonso Mango', desc: '+50 health', hp: 50, price: 0 };
+                this.add('cutting_chai', 2); this.add('maska_pav', 1);
+                this.renderHotbar();
+            },
+
+            def(id) { this.init(); return this.items[id]; },
+            count(id) { const s = this.slots.find(x => x.id === id); return s ? s.n : 0; },
+            canAdd(id, n = 1) {
+                const s = this.slots.find(x => x.id === id);
+                if (s) return s.n + n <= this.STACK;
+                return this.slots.length < this.MAX_SLOTS;
+            },
+            add(id, n = 1) {
+                if (!this.items) { this.init(); if (this.slots.some(s => s.id === id)) { /* init may have added it */ } }
+                if (!this.items[id] || !this.canAdd(id, n)) return false;
+                const s = this.slots.find(x => x.id === id);
+                if (s) s.n += n; else this.slots.push({ id, n });
+                this.renderHotbar(); if (UI.mode === 'inventory') UI.renderInventory();
+                return true;
+            },
+            remove(id, n = 1) {
+                const i = this.slots.findIndex(x => x.id === id); if (i < 0) return false;
+                this.slots[i].n -= n;
+                if (this.slots[i].n <= 0) { this.slots.splice(i, 1); if (UI.invSel >= this.slots.length) UI.invSel = Math.max(0, this.slots.length - 1); }
+                this.renderHotbar(); return true;
+            },
+            addLoot(shopName) {
+                const pool = this.LOOT[shopName]; if (!pool || Math.random() > 0.75) return null;
+                const [id] = pool[(Math.random() * pool.length) | 0];
+                return this.add(id) ? this.items[id] : null;
+            },
+
+            // returns a message; consumes the item only if it had an effect
+            use(id) {
+                const d = this.def(id); if (!d || this.count(id) < 1) return 'Nothing to use.';
+                if (d.type !== 'consumable') return `${d.name} can't be used — sell it at a shop.`;
+                if (d.wanted && Game.wantedLevel === 0) return "You're not wanted right now.";
+                const needsHp = d.hp && Game.health < 100, needsSt = d.st && Game.stamina < 100;
+                if (!d.hours && !d.wanted && !needsHp && !needsSt) return 'You are already at full strength.';
+                if (d.hp) Game.health = Math.min(100, Game.health + d.hp);
+                if (d.st) Game.stamina = 100;
+                if (d.hours) World.gameTimeMinutes = (World.gameTimeMinutes + d.hours * 60) % (24 * 60);
+                if (d.wanted) Game.setWantedLevel(Math.max(0, Game.wantedLevel - d.wanted));
+                document.getElementById('hud-health-bar').style.width = `${Game.health}%`;
+                this.remove(id, 1);
+                SoundEngine.playTone(660, 0.1, 'sine', 0.06); SoundEngine.playTone(880, 0.12, 'sine', 0.05, 0.08);
+                return `Used ${d.name}.`;
+            },
+            useSlot(i) {
+                const s = this.slots[i]; if (!s) return;
+                const msg = this.use(s.id);
+                if (UI.mode !== 'inventory') UI.showSubtitle('INVENTORY', msg, 1800);
+            },
+            drop(id) { const d = this.def(id); if (this.remove(id, 1)) return `Dropped ${d.name}.`; return ''; },
+
+            renderHotbar() {
+                const el = document.getElementById('hotbar'); if (!el) return;
+                el.innerHTML = [0, 1, 2, 3].map(i => {
+                    const s = this.slots[i], d = s && this.items[s.id];
+                    return `<div class="glass relative w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${d ? '' : 'opacity-40'}">
+                        ${d ? d.icon : ''}
+                        ${d ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-extrabold text-white gta-shadow">${s.n}</span>` : ''}
+                        <span class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-white text-[#2a0a3a] text-[9px] font-extrabold flex items-center justify-center">${i + 3}</span>
+                    </div>`;
+                }).join('');
+            },
+
+            sellHtml() {
+                this.init();
+                const loot = this.slots.map((s, i) => ({ s, i, d: this.items[s.id] })).filter(o => o.d.type === 'loot');
+                if (!loot.length) return '';
+                return `<div class="mt-4 pt-3 border-t border-white/10"><div class="text-[11px] font-extrabold tracking-[0.2em] text-pink-300 mb-2">SELL YOUR LOOT</div><div class="space-y-2">` +
+                    loot.map(o => {
+                        const price = Math.round(o.d.value * 0.6 / 10) * 10;
+                        return `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3"><span class="text-xl">${o.d.icon}</span><div class="text-sm font-bold text-white">${o.d.name} <span class="text-slate-400 font-normal">×${o.s.n}</span></div></div>
+                            <button onclick="Heist.sell(${o.i})" class="shrink-0 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400 text-[#06281a] cursor-pointer">SELL ₹${price.toLocaleString('en-IN')}</button>
+                        </div>`;
+                    }).join('') + `</div></div>`;
+            }
+        };
+
+        /* ===================== NPC CRIMES & REPORTING ===================== */
+        const Crimes = {
+            list: [], timer: 18, reports: 0, t: 0,
+            TYPES: {
+                pickpocket: { label: 'POCKET PICKING', base: 300, shout: ['Arre! Mera wallet! Chor! CHOR!', 'Pakdo usse! Usne meri jeb kaat li!'] },
+                mugging: { label: 'MUGGING', base: 500, shout: ['Bachao! Lootera! Mera bag le gaya!', 'Help! He mugged me! Stop him!'] },
+                assault: { label: 'STREET ASSAULT', base: 400, shout: ['Aaah! Usne mujhe maara! Police ko bulao!', 'Why would you hit me?! Somebody stop him!'] }
+            },
+            pick(a) { return a[(Math.random() * a.length) | 0]; },
+
+            spawn() {
+                if (!NPCs.ready || PoliceHQ.active) return;
+                const P = Game.player, pool = NPCs.list.slice(0, NPCs.active), cands = [];
+                for (const n of pool) {
+                    if (n.state !== 'walk' || n.crime || n.victimOf) continue;
+                    const d = Math.hypot(n.x - P.pos.x, n.z - P.pos.z);
+                    if (d < 14 || d > 95) continue;
+                    const victims = pool.filter(v => v !== n && v.b === n.b && v.state === 'walk' && !v.crime && !v.victimOf);
+                    if (victims.length) cands.push({ n, victims });
+                }
+                if (!cands.length) return;
+                const pk = this.pick(cands), victim = this.pick(pk.victims), type = this.pick(['pickpocket', 'mugging', 'assault']);
+                const c = { type, suspect: pk.n, victim, t0: this.t, stage: 'stalk', witnessed: false, reported: false, caught: false };
+                pk.n.crime = c; pk.n.state = 'stalk'; pk.n.timer = 28; victim.victimOf = c;
+                NPCs.tint(pk.n, '#16161b');
+                this.list.push(c);
+            },
+
+            commit(n) {
+                const c = n.crime, v = c.victim, T = this.TYPES[c.type], P = Game.player, o = { x: 0, z: 0 }, o2 = { x: 0, z: 0 };
+                c.stage = 'escape'; v.victimOf = null;
+                c.witnessed = Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 32 && !PoliceHQ.active;
+                if (c.type === 'pickpocket') { v.state = 'idle'; v.timer = 2.5; }
+                else NPCs.knock(v, (v.x - n.x) * 1.5, (v.z - n.z) * 1.5, true);
+                NPCs.ringPos(n.b, n.t + 0.6, o); NPCs.ringPos(n.b, n.t - 0.6, o2);
+                n.dir = Math.hypot(o.x - v.x, o.z - v.z) >= Math.hypot(o2.x - v.x, o2.z - v.z) ? 1 : -1;
+                n.state = 'escape'; n.timer = 16;
+                if (c.witnessed) {
+                    UI.showSubtitle(NPCs.TYPES[v.type].name, `"${this.pick(T.shout)}"`, 3200);
+                    UI.showBanner('CRIME SPOTTED!', `${T.label} — catch the suspect (red dot) or report it at a police station`);
+                    SoundEngine.playTone(520, 0.12, 'square', 0.05); SoundEngine.playTone(700, 0.12, 'square', 0.05, 0.14);
+                }
+            },
+            abort(n) {
+                const c = n.crime; if (!c) return;
+                n.state = 'walk'; n.idleCool = 8; NPCs.tint(n, n.shirt); n.crime = null;
+                if (c.victim) c.victim.victimOf = null;
+                this.list = this.list.filter(x => x !== c);
+            },
+            endEscape(n) {
+                const c = n.crime; if (!c) return;
+                c.stage = 'lost'; n.state = 'walk'; n.idleCool = 8; NPCs.tint(n, n.shirt); n.crime = null;
+                if (c.witnessed && !c.caught && !c.reported) UI.showSubtitle('WITNESS', '"The suspect got away... you should still report it at the station."', 3000);
+            },
+
+            pending() { return this.list.filter(c => c.witnessed && !c.reported && c.stage !== 'stalk' && this.t - c.t0 < 360); },
+            detainTarget() {
+                const P = Game.player; if (P.inVehicle || PoliceHQ.active) return null;
+                for (const c of this.list) {
+                    const n = c.suspect;
+                    if (c.stage === 'escape' && !c.caught && (n.state === 'down' || n.state === 'getup') && Math.hypot(n.x - P.pos.x, n.z - P.pos.z) < 2.6) return c;
+                }
+                return null;
+            },
+            pressF() {
+                const c = this.detainTarget(); if (!c) return false;
+                c.caught = true; c.suspect.state = 'down'; c.suspect.timer = Math.max(c.suspect.timer, 7);
+                UI.showSubtitle('YOU', '"Got him! Let\'s take this to the police station."', 3000);
+                SoundEngine.playTone(440, 0.1, 'sine', 0.06); SoundEngine.playTone(660, 0.14, 'sine', 0.06, 0.1);
+                return true;
+            },
+            report() {
+                const list = this.pending(); if (!list.length) return false;
+                let total = 0, anyCaught = false;
+                for (const c of list) {
+                    c.reported = true;
+                    total += Math.round(this.TYPES[c.type].base * (c.caught ? 2.5 : 1) / 10) * 10;
+                    if (c.caught) anyCaught = true;
+                }
+                Game.addCash(total, true);
+                this.reports += list.length;
+                UI.showBanner('CRIME REPORTED!', `+ ₹${total.toLocaleString('en-IN')} reward`);
+                UI.showSubtitle('DUTY OFFICER', anyCaught ? '"You even caught the culprit? Outstanding work, citizen!"' : '"Thank you for your statement. We\'ll look into it."', 3500);
+                if (this.reports >= 3) Achievements.unlock('good_citizen');
+                if (anyCaught) Achievements.unlock('crime_stopper');
+                return true;
+            },
+
+            update(dt) {
+                if (!NPCs.ready) return;
+                this.t += dt; this.timer -= dt;
+                if (this.timer <= 0) {
+                    if (this.list.filter(c => c.stage === 'stalk' || c.stage === 'escape').length < 2) this.spawn();
+                    this.timer = 18 + Math.random() * 22;
+                }
+                for (const c of this.list.slice()) {
+                    const n = c.suspect;
+                    if (n.crime === c && n.state === 'walk') { if (c.stage === 'stalk') this.abort(n); else this.endEscape(n); }
+                }
+                this.list = this.list.filter(c => !c.reported && this.t - c.t0 < 420);
+                const tgt = this.detainTarget();
+                if (tgt) {
+                    const el = document.getElementById('interact-prompt');
+                    el.classList.remove('hidden');
+                    el.innerHTML = `PRESS <span class="text-amber-300">[F]</span> TO DETAIN THE SUSPECT`;
+                }
+            }
+        };
+
         const World = {
             scene: null,
             camera: null,
@@ -2164,7 +2695,7 @@ const Terrain = {
             missionRing: null,
             sunLight: null,
             ambientLight: null,
-            gameTimeMinutes: 18 * 60 + 30, // 18:30 golden sunset
+            gameTimeMinutes: 7 * 60 + 30, // 07:30 morning
 
             init() {
                 const canvas = document.getElementById('game-canvas');
@@ -2206,9 +2737,11 @@ const Terrain = {
                 this.scene.add(this.sunLight.target);
 
                 this.buildCity();
+                Properties.buildInterior(this.scene);
                 try { Terrain.build(this.scene, this.renderer); } catch (err) { console.error('Terrain failed', err); }
                 this.buildPlayer();
                 try { NPCs.build(this.scene); } catch (err) { console.error('NPCs failed', err); }
+                try { PoliceHQ.build(this.scene, this.buildings); } catch (err) { console.error('Police HQ failed', err); }
                 this.spawnTraffic();
                 this.spawnCollectibles();
                 this.buildMissionBeacon();
@@ -2444,6 +2977,12 @@ const Terrain = {
                         // Place 2 stylized Mumbai skyscrapers / mid-rises per block
                         const subOffsets = [[-9, -9], [9, 9]];
                         subOffsets.forEach(([ox, oz], subIdx) => {
+                            // Four residential lots replace the second tower in the corner blocks.
+                            const residentialLot = subIdx === 1 ? Properties.lotForBlock(ix, iz) : null;
+                            if (residentialLot) {
+                                Properties.buildHouse(this.scene, this.buildings, residentialLot, bx + ox, bz + oz);
+                                return;
+                            }
                             const w = subIdx === 0 ? 16 : 16 + ((ix + subIdx) % 2) * 3;
                             const d = 16 + ((iz + subIdx) % 2) * 3;
                             const h = 22 + ((ix * 7 + iz * 11 + subIdx * 13) % 34);
@@ -2651,6 +3190,9 @@ const Terrain = {
                 group.add(bat);
                 this.batMesh = bat;
 
+                // Match Raju's height to the pedestrians (about 1.88 world units).
+                // Scaling the whole group keeps the body parts and cricket bat proportional.
+                group.scale.setScalar(0.735);
                 group.position.set(0, 0, 12);
                 this.scene.add(group);
                 this.playerMesh = group;
@@ -2787,8 +3329,13 @@ const Terrain = {
 
             spawnPoliceUnit(nearX, nearZ) {
                 const angle = Math.random() * Math.PI * 2;
-                const x = Math.max(-160, Math.min(160, nearX + Math.cos(angle) * 45));
-                const z = Math.max(-160, Math.min(160, nearZ + Math.sin(angle) * 45));
+                let x = Math.max(-160, Math.min(160, nearX + Math.cos(angle) * 45));
+                let z = Math.max(-160, Math.min(160, nearZ + Math.sin(angle) * 45));
+                const stn = PoliceHQ.nearest(nearX, nearZ);
+                if (stn && stn.dist < 95) {
+                    const slot = stn.st.slots[(Math.random() * stn.st.slots.length) | 0];
+                    x = slot.x + (Math.random() - 0.5) * 2; z = slot.z + (Math.random() - 0.5) * 2;
+                }
                 const mesh = this.createVehicleMesh('police');
                 mesh.position.set(x, 0, z);
                 this.scene.add(mesh);
@@ -2862,6 +3409,462 @@ const Terrain = {
             }
         };
 
+        /* -------------------- 5B. HOMES, OWNERSHIP & RENT -------------------- */
+        const Properties = {
+            catalog: [
+                { id: 'starter-home', name: 'Nerul Starter Home', area: 'West Quarter', price: 4200, rent: 180, ix: 0, iz: 0, color: '#f4a261', detail: 'A compact two-storey home that is perfect for a first property.' },
+                { id: 'palm-bungalow', name: 'Palm View Bungalow', area: 'North Shore', price: 8500, rent: 380, ix: 0, iz: 3, color: '#55c69b', detail: 'A sunny family bungalow with a little garden and a wide porch.' },
+                { id: 'harbour-villa', name: 'Harbour Villa', area: 'East Docks', price: 16000, rent: 760, ix: 3, iz: 0, color: '#62b6e8', detail: 'A spacious villa close to the waterfront and city roads.' },
+                { id: 'skyline-estate', name: 'Skyline Estate', area: 'Sky Tower Quarter', price: 28000, rent: 1350, ix: 3, iz: 3, color: '#c084fc', detail: 'A premium city home with the highest rental return.' }
+            ],
+            owned: new Set(),
+            houses: [],
+            selectedId: null,
+            homeId: null,
+            insideHome: false,
+            currentHomeId: null,
+            returnPosition: null,
+            previousCamera: null,
+            interiorGroup: null,
+            interiorBed: { x: 3006.4, z: 2997.2 },
+            interiorDoor: { x: 3000, z: 3008.1 },
+            interiorCenter: { x: 3000, z: 3000 },
+            rentClock: 0,
+            rentInterval: 180, // Game minutes; at 2.5 game minutes/second this is 72 real seconds.
+
+            lotForBlock(ix, iz) {
+                return this.catalog.find(p => p.ix === ix && p.iz === iz) || null;
+            },
+
+            load() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('gti_properties_v1') || 'null');
+                    if (saved && Array.isArray(saved.owned)) this.owned = new Set(saved.owned.filter(id => this.catalog.some(p => p.id === id)));
+                    if (saved && Number.isFinite(saved.rentClock)) this.rentClock = Math.max(0, Math.min(this.rentInterval, saved.rentClock));
+                    if (saved && this.owned.has(saved.homeId)) this.homeId = saved.homeId;
+                } catch (e) {
+                    this.owned = new Set();
+                    this.rentClock = 0;
+                }
+            },
+
+            save() {
+                try {
+                    localStorage.setItem('gti_properties_v1', JSON.stringify({ owned: [...this.owned], rentClock: this.rentClock, homeId: this.homeId }));
+                } catch (e) { /* local storage may be unavailable */ }
+            },
+
+            buildInterior(scene) {
+                // A furnished, enclosed shared interior space used by every owned house.
+                // It is kept far outside the playable city and only shown while the player is home.
+                const room = new THREE.Group();
+                const mats = {
+                    floor: new THREE.MeshStandardMaterial({ color: '#8b684e', roughness: 0.92 }),
+                    wall: new THREE.MeshStandardMaterial({ color: '#e8d8c3', roughness: 0.9 }),
+                    trim: new THREE.MeshStandardMaterial({ color: '#6b3f32', roughness: 0.82 }),
+                    wood: new THREE.MeshStandardMaterial({ color: '#70452f', roughness: 0.78 }),
+                    fabric: new THREE.MeshStandardMaterial({ color: '#b94e78', roughness: 1 }),
+                    cushion: new THREE.MeshStandardMaterial({ color: '#e8a65c', roughness: 1 }),
+                    bedding: new THREE.MeshStandardMaterial({ color: '#e9efff', roughness: 1 }),
+                    dark: new THREE.MeshStandardMaterial({ color: '#241b2e', roughness: 0.72 }),
+                    glass: new THREE.MeshStandardMaterial({ color: '#6ed7ee', emissive: '#17465a', emissiveIntensity: 0.25, roughness: 0.2 }),
+                    green: new THREE.MeshStandardMaterial({ color: '#26834a', roughness: 1 })
+                };
+                const box = (w, h, d, mat, x, y, z, target = room) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                    mesh.position.set(x, y, z);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    target.add(mesh);
+                    return mesh;
+                };
+                const cylinder = (rTop, rBottom, h, mat, x, y, z) => {
+                    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, 12), mat);
+                    mesh.position.set(x, y, z);
+                    mesh.castShadow = true;
+                    room.add(mesh);
+                    return mesh;
+                };
+
+                // Floor, walls and ceiling.
+                box(22, 0.35, 22, mats.floor, 0, -0.2, 0);
+                box(22, 7.2, 0.45, mats.wall, 0, 3.5, -10.9);
+                box(0.45, 7.2, 22, mats.wall, -10.9, 3.5, 0);
+                box(0.45, 7.2, 22, mats.wall, 10.9, 3.5, 0);
+                box(8.9, 7.2, 0.45, mats.wall, -6.55, 3.5, 10.9);
+                box(8.9, 7.2, 0.45, mats.wall, 6.55, 3.5, 10.9);
+                box(4.2, 7.2, 0.45, mats.wall, 0, 3.5, 10.9);
+                box(22, 0.4, 22, mats.wall, 0, 7.25, 0);
+                box(22, 0.16, 0.35, mats.trim, 0, 0.12, -10.55);
+
+                // Main entrance door, door frame and a welcome mat.
+                box(3.45, 5.6, 0.25, mats.wood, 0, 2.8, 10.62);
+                box(3.8, 0.24, 0.35, mats.trim, 0, 5.7, 10.5);
+                box(3.8, 0.24, 0.35, mats.trim, 0, 0.12, 10.5);
+                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.75, roughness: 0.25 }));
+                knob.position.set(1.15, 2.65, 10.42);
+                room.add(knob);
+                box(3.6, 0.06, 1.35, mats.fabric, 0, 0.02, 8.9);
+
+                // Windows with wooden frames.
+                for (const wx of [-10.62, 10.62]) {
+                    box(0.16, 2.3, 4.0, mats.trim, wx, 4.0, -4.7);
+                    box(0.1, 1.95, 3.65, mats.glass, wx + (wx < 0 ? 0.1 : -0.1), 4.0, -4.7);
+                    box(0.22, 0.12, 4.2, mats.trim, wx, 2.85, -4.7);
+                    box(0.22, 0.12, 4.2, mats.trim, wx, 5.15, -4.7);
+                }
+
+                // Living room: sofa, cushions, rug and coffee table.
+                box(5.8, 0.7, 1.8, mats.fabric, -5.9, 0.65, -4.3);
+                box(5.8, 1.45, 0.42, mats.fabric, -5.9, 1.35, -5.0);
+                for (const x of [-7.7, -5.9, -4.1]) box(1.2, 0.42, 0.95, mats.cushion, x, 1.2, -4.1);
+                box(7.2, 0.08, 4.6, new THREE.MeshStandardMaterial({ color: '#684b83', roughness: 1 }), -1.0, 0.035, -2.8);
+                box(3.0, 0.35, 1.8, mats.wood, -0.6, 0.58, -1.0);
+                for (const x of [-1.75, 0.55]) for (const z of [-1.62, -0.38]) cylinder(0.09, 0.09, 0.95, mats.dark, x, 0.22, z);
+                box(3.0, 1.8, 0.25, mats.dark, -0.7, 2.0, -10.45);
+                box(2.65, 1.42, 0.12, mats.glass, -0.7, 2.0, -10.28);
+
+                // Bedroom: double bed, mattress, blanket and pillows.
+                box(5.2, 0.65, 3.5, mats.wood, 6.2, 0.48, -2.8);
+                box(4.9, 0.38, 3.25, mats.bedding, 6.2, 0.92, -2.8);
+                box(2.15, 0.16, 2.0, mats.fabric, 7.15, 1.16, -2.1);
+                box(1.4, 0.22, 1.0, mats.bedding, 5.0, 1.18, -3.45);
+                box(1.4, 0.22, 1.0, mats.bedding, 7.0, 1.18, -3.45);
+                box(5.5, 0.18, 0.35, mats.trim, 6.2, 1.35, -4.55);
+                // Bedside cabinet and lamp.
+                box(1.25, 1.1, 1.2, mats.wood, 9.0, 0.55, -5.8);
+                cylinder(0.22, 0.28, 0.58, mats.cushion, 9.0, 1.35, -5.8);
+                const lampGlow = new THREE.PointLight('#ffd28a', 0.7, 13, 2);
+                lampGlow.position.set(9.0, 2.0, -5.8);
+                room.add(lampGlow);
+
+                // Compact kitchen and fridge.
+                box(5.6, 1.2, 1.35, mats.wood, -6.6, 0.65, 5.2);
+                box(5.75, 0.16, 1.5, mats.dark, -6.6, 1.34, 5.2);
+                box(1.75, 3.6, 1.7, mats.bedding, -9.0, 1.8, 8.0);
+                box(0.8, 0.2, 0.8, mats.dark, -4.8, 1.55, 5.2);
+                cylinder(0.2, 0.2, 0.12, mats.dark, -4.8, 1.72, 5.2);
+                // Indoor plant for a lived-in feel.
+                cylinder(0.65, 0.48, 0.75, mats.wood, 8.6, 0.38, 7.0);
+                for (let i = 0; i < 5; i++) {
+                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.7, 7), mats.green);
+                    leaf.position.set(8.6 + Math.cos(i * 1.25) * 0.35, 1.55, 7.0 + Math.sin(i * 1.25) * 0.35);
+                    leaf.rotation.z = Math.cos(i * 1.25) * 0.28;
+                    room.add(leaf);
+                }
+
+                // Interaction markers.
+                const bedMarker = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 28), new THREE.MeshBasicMaterial({ color: '#22c55e' }));
+                bedMarker.rotation.x = -Math.PI / 2;
+                bedMarker.position.set(this.interiorBed.x - this.interiorCenter.x, 0.16, this.interiorBed.z - this.interiorCenter.z);
+                room.add(bedMarker);
+                this.bedMarker = bedMarker;
+                const exitMarker = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 28), new THREE.MeshBasicMaterial({ color: '#fbbf24' }));
+                exitMarker.rotation.x = -Math.PI / 2;
+                exitMarker.position.set(0, 0.15, 8.1);
+                room.add(exitMarker);
+                this.exitMarker = exitMarker;
+
+                const ceilingLight = new THREE.PointLight('#ffe2bb', 1.25, 33, 1.6);
+                ceilingLight.position.set(0, 6.25, 0);
+                room.add(ceilingLight);
+                room.position.set(this.interiorCenter.x, 0, this.interiorCenter.z);
+                room.visible = false;
+                scene.add(room);
+                this.interiorGroup = room;
+                this.interiorWallMaterial = mats.wall;
+                this.interiorFloorMaterial = mats.floor;
+            },
+
+            enter(house) {
+                if (!house || !this.owned.has(house.id) || this.insideHome) return false;
+                const P = Game.player;
+                this.returnPosition = { x: P.pos.x, y: P.pos.y, z: P.pos.z, rotY: P.rotY };
+                this.previousCamera = { distance: Game.cameraDistance, pitch: Game.cameraPitch, yaw: Game.cameraYaw };
+                this.currentHomeId = house.id;
+                this.insideHome = true;
+                this.interiorGroup.visible = true;
+                this.interiorWallMaterial.color.set(house.color);
+                P.pos.set(this.interiorCenter.x, 0, this.interiorCenter.z + 6.5);
+                P.velY = 0;
+                P.onGround = true;
+                P.rotY = Math.PI;
+                Game.cameraYaw = Math.PI;
+                Game.cameraPitch = 0.22;
+                Game.cameraDistance = 10.5;
+                World.playerMesh.position.copy(P.pos);
+                World.playerMesh.rotation.y = P.rotY;
+                UI.showSubtitle('RAJU BHAI', `Welcome home to ${house.name}. Take a rest or head back outside.`, 3600);
+                return true;
+            },
+
+            exitHome() {
+                if (!this.insideHome) return false;
+                const P = Game.player;
+                const back = this.returnPosition || { x: 0, y: 0, z: 12, rotY: Math.PI };
+                this.interiorGroup.visible = false;
+                this.insideHome = false;
+                this.currentHomeId = null;
+                P.pos.set(back.x, back.y || 0, back.z);
+                P.velY = 0;
+                P.onGround = true;
+                P.rotY = back.rotY;
+                World.playerMesh.position.copy(P.pos);
+                World.playerMesh.rotation.y = P.rotY;
+                if (this.previousCamera) {
+                    Game.cameraDistance = this.previousCamera.distance;
+                    Game.cameraPitch = this.previousCamera.pitch;
+                    Game.cameraYaw = this.previousCamera.yaw;
+                }
+                this.returnPosition = null;
+                this.previousCamera = null;
+                UI.showSubtitle('RAJU BHAI', 'Back out on the streets of Naya Mumbai.', 2200);
+                return true;
+            },
+
+            sleep() {
+                if (!this.insideHome || !this.currentHomeId || !this.owned.has(this.currentHomeId)) return false;
+                Game.health = 100;
+                Game.stamina = 100;
+                World.gameTimeMinutes = (World.gameTimeMinutes + 8 * 60) % (24 * 60);
+                World.updateDayNight(0);
+                // Sleeping advances the rent clock by eight in-game hours.
+                this.rentClock += 8 * 60;
+                const cycles = Math.floor(this.rentClock / this.rentInterval);
+                this.rentClock %= this.rentInterval;
+                const income = this.totalRentPerCycle() * cycles;
+                if (income > 0) Game.addCash(income, false);
+                document.getElementById('hud-health-bar').style.width = '100%';
+                document.getElementById('hud-stamina-bar').style.width = '100%';
+                this.save();
+                SoundEngine.playAchievement();
+                UI.showBanner('GOOD MORNING!', income ? `RESTED · +₹${income.toLocaleString('en-IN')} RENT` : 'HEALTH & STAMINA RESTORED');
+                UI.showSubtitle('RAJU BHAI', income ? `A good sleep. Your tenants also paid ₹${income.toLocaleString('en-IN')} while you rested.` : 'Feeling refreshed. Health and stamina are back to 100%.', 3600);
+                return true;
+            },
+
+            setHome(id) {
+                if (!this.owned.has(id)) return false;
+                this.homeId = id;
+                this.save();
+                UI.renderProperties();
+                UI.showSubtitle('PROPERTY MANAGER', `${this.catalog.find(p => p.id === id).name} is now your home.`, 2600);
+                return true;
+            },
+
+            spawnOutsideHome(id = this.homeId) {
+                if (!id || !this.owned.has(id)) return false;
+                const house = this.houses.find(h => h.id === id);
+                if (!house) return false;
+                if (this.insideHome) {
+                    this.interiorGroup.visible = false;
+                    this.insideHome = false;
+                    this.currentHomeId = null;
+                    if (this.previousCamera) {
+                        Game.cameraDistance = this.previousCamera.distance;
+                        Game.cameraPitch = this.previousCamera.pitch;
+                        Game.cameraYaw = this.previousCamera.yaw;
+                    }
+                    this.previousCamera = null;
+                    this.returnPosition = null;
+                }
+                Game.player.pos.set(house.doorX, 0, house.doorZ + 2.4);
+                Game.player.velY = 0;
+                Game.player.rotY = Math.PI;
+                Game.cameraYaw = Math.PI;
+                World.playerMesh.position.copy(Game.player.pos);
+                World.playerMesh.rotation.y = Game.player.rotY;
+                World.playerMesh.visible = true;
+                return true;
+            },
+
+            visit(id) {
+                if (!this.owned.has(id)) return false;
+                UI.closeModals();
+                const ok = this.spawnOutsideHome(id);
+                if (ok) UI.showSubtitle('PROPERTY MANAGER', `You arrived at ${this.catalog.find(p => p.id === id).name}.`, 2600);
+                return ok;
+            },
+
+            makeSignTexture(property, owned) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 160;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = owned ? '#064e3b' : '#25113e';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = owned ? '#6ee7b7' : property.color;
+                ctx.lineWidth = 12;
+                ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 54px sans-serif';
+                ctx.fillText(owned ? 'OWNED' : 'FOR SALE', 256, 68);
+                ctx.font = 'bold 25px sans-serif';
+                ctx.fillStyle = owned ? '#a7f3d0' : '#fde68a';
+                ctx.fillText(property.name.toUpperCase(), 256, 116);
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.needsUpdate = true;
+                return texture;
+            },
+
+            buildHouse(scene, buildings, property, x, z) {
+                const group = new THREE.Group();
+                const width = 12.5;
+                const depth = 11.5;
+                const wallMat = new THREE.MeshStandardMaterial({ color: property.color, roughness: 0.88 });
+                const trimMat = new THREE.MeshStandardMaterial({ color: '#f8e8ce', roughness: 0.76 });
+                const roofMat = new THREE.MeshStandardMaterial({ color: '#4b3542', roughness: 0.9 });
+                const glassMat = new THREE.MeshStandardMaterial({ color: '#74d9ef', emissive: '#164c66', emissiveIntensity: 0.22, roughness: 0.25, metalness: 0.12 });
+                const doorMat = new THREE.MeshStandardMaterial({ color: '#54352e', roughness: 0.82 });
+                const box = (w, h, d, mat, px, py, pz) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                    mesh.position.set(px, py, pz);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    group.add(mesh);
+                    return mesh;
+                };
+
+                // Main two-storey home, flat terrace roof and raised parapet.
+                box(width, 6.3, depth, wallMat, 0, 3.15, 0);
+                box(width + 0.65, 0.45, depth + 0.65, roofMat, 0, 6.38, 0);
+                box(width + 0.25, 0.55, 0.35, trimMat, 0, 6.83, -depth / 2 + 0.18);
+                box(width + 0.25, 0.55, 0.35, trimMat, 0, 6.83, depth / 2 - 0.18);
+                box(0.35, 0.55, depth, trimMat, -width / 2 + 0.18, 6.83, 0);
+                box(0.35, 0.55, depth, trimMat, width / 2 - 0.18, 6.83, 0);
+
+                // Front windows, frames and a central entrance.
+                for (const wx of [-3.6, 3.6]) {
+                    box(2.0, 1.55, 0.18, trimMat, wx, 1.95, depth / 2 + 0.08);
+                    box(1.68, 1.24, 0.1, glassMat, wx, 1.95, depth / 2 + 0.19);
+                    box(2.0, 1.45, 0.18, trimMat, wx, 4.78, depth / 2 + 0.08);
+                    box(1.68, 1.15, 0.1, glassMat, wx, 4.78, depth / 2 + 0.19);
+                }
+                box(1.55, 2.45, 0.22, trimMat, 0, 1.25, depth / 2 + 0.1);
+                box(1.18, 2.15, 0.12, doorMat, 0, 1.2, depth / 2 + 0.23);
+                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 }));
+                knob.position.set(0.38, 1.2, depth / 2 + 0.32);
+                group.add(knob);
+
+                // Porch, front steps, balcony awning and a rooftop water tank.
+                box(4.5, 0.24, 2.2, roofMat, 0, 0.24, depth / 2 + 1.25);
+                box(4.8, 0.18, 1.0, trimMat, 0, 0.35, depth / 2 + 2.65);
+                box(5.4, 0.18, 0.45, trimMat, 0, 3.35, depth / 2 + 0.42);
+                const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 12), new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.55 }));
+                tank.position.set(-3.8, 7.35, -2.9);
+                tank.castShadow = true;
+                group.add(tank);
+
+                // Property sign beside the front door.
+                const signMat = new THREE.MeshStandardMaterial({ map: this.makeSignTexture(property, this.owned.has(property.id)), roughness: 0.7, side: THREE.DoubleSide });
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.15), signMat);
+                sign.position.set(3.35, 2.9, depth / 2 + 0.27);
+                group.add(sign);
+
+                group.position.set(x, 0.12, z);
+                scene.add(group);
+
+                // Glowing marker outside the entrance; green once purchased, amber while for sale.
+                const markerMat = new THREE.MeshBasicMaterial({ color: this.owned.has(property.id) ? '#22c55e' : '#fbbf24' });
+                const marker = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.085, 8, 28), markerMat);
+                marker.rotation.x = -Math.PI / 2;
+                marker.position.set(x, 0.22, z + depth / 2 + 1.65);
+                scene.add(marker);
+
+                // Keep the house solid for both walking and vehicles.
+                buildings.push({ minX: x - width / 2 - 0.55, maxX: x + width / 2 + 0.55, minZ: z - depth / 2 - 0.55, maxZ: z + depth / 2 + 0.55 });
+                const house = { ...property, x, z, doorX: x, doorZ: z + depth / 2 + 1.65, group, marker, sign, signMat };
+                this.houses.push(house);
+                return house;
+            },
+
+            refreshHouse(house) {
+                if (!house) return;
+                const owned = this.owned.has(house.id);
+                house.marker.material.color.set(owned ? '#22c55e' : '#fbbf24');
+                house.signMat.map = this.makeSignTexture(house, owned);
+                house.signMat.needsUpdate = true;
+            },
+
+            getNearby(maxDistance = 3.8) {
+                if (Game.player.inVehicle || this.insideHome) return null;
+                let nearest = null;
+                let best = maxDistance;
+                for (const house of this.houses) {
+                    const distance = Math.hypot(Game.player.pos.x - house.doorX, Game.player.pos.z - house.doorZ);
+                    if (distance < best) { best = distance; nearest = house; }
+                }
+                return nearest;
+            },
+
+            pressF() {
+                const P = Game.player;
+                if (this.insideHome) {
+                    const bedDistance = Math.hypot(P.pos.x - this.interiorBed.x, P.pos.z - this.interiorBed.z);
+                    const doorDistance = Math.hypot(P.pos.x - this.interiorDoor.x, P.pos.z - this.interiorDoor.z);
+                    if (bedDistance < 2.9) { this.sleep(); return true; }
+                    if (doorDistance < 3.4) { this.exitHome(); return true; }
+                    UI.showSubtitle('YOUR HOME', 'Walk to the green ring by the bed to sleep, or the yellow ring by the front door to leave.', 3200);
+                    return true;
+                }
+                const house = this.getNearby(4.2);
+                if (!house) return false;
+                this.selectedId = house.id;
+                if (this.owned.has(house.id)) return this.enter(house);
+                UI.toggleMenu('properties');
+                return true;
+            },
+
+            buy(id) {
+                const property = this.catalog.find(p => p.id === id);
+                if (!property) return false;
+                if (this.owned.has(id)) {
+                    UI.showSubtitle('PROPERTY MANAGER', `You already own ${property.name}. Rent is paid automatically.`, 2600);
+                    return false;
+                }
+                if (Game.cash < property.price) {
+                    UI.showSubtitle('PROPERTY MANAGER', `You need ₹${(property.price - Game.cash).toLocaleString('en-IN')} more to buy ${property.name}.`, 3200);
+                    return false;
+                }
+                Game.addCash(-property.price);
+                this.owned.add(id);
+                if (!this.homeId) this.homeId = id; // First purchased house becomes the default home.
+                const house = this.houses.find(h => h.id === id);
+                this.refreshHouse(house);
+                this.save();
+                SoundEngine.playAchievement();
+                UI.showBanner('HOUSE PURCHASED!', property.name.toUpperCase());
+                UI.renderProperties();
+                return true;
+            },
+
+            totalRentPerCycle() {
+                return this.catalog.reduce((sum, p) => sum + (this.owned.has(p.id) ? p.rent : 0), 0);
+            },
+
+            tick(dt) {
+                if (!Game.started || Game.paused || this.owned.size === 0) return;
+                this.rentClock += dt * 2.5; // Keep pace with the in-game clock.
+                if (this.rentClock < this.rentInterval) return;
+                const cycles = Math.floor(this.rentClock / this.rentInterval);
+                this.rentClock %= this.rentInterval;
+                const income = this.totalRentPerCycle() * cycles;
+                if (income > 0) {
+                    Game.addCash(income, false);
+                    SoundEngine.playCash();
+                    UI.showBanner('RENT RECEIVED!', `+ ₹${income.toLocaleString('en-IN')}`);
+                    UI.showSubtitle('PROPERTY MANAGER', `Your tenants paid ₹${income.toLocaleString('en-IN')} in rent.`, 3000);
+                }
+                this.save();
+            },
+
+            nextRentSeconds() {
+                if (!this.owned.size) return this.rentInterval / 2.5;
+                return Math.ceil((this.rentInterval - this.rentClock) / 2.5);
+            }
+        };
+
         /* -------------------- 6. CORE GAMEPLAY & PHYSICS LOOP -------------------- */
         const Game = {
             started: false,
@@ -2913,6 +3916,7 @@ const Terrain = {
                 SoundEngine.init();
                 SoundEngine.resume();
                 this.started = true;
+                if (Properties.homeId) Properties.spawnOutsideHome();
                 document.getElementById('start-screen').classList.add('hidden');
                 document.getElementById('hud-layer').classList.remove('hidden');
 
@@ -2991,11 +3995,21 @@ const Terrain = {
                 }
 
                 // Spawn police cars to match wanted level
-                while (World.policeCars.length < this.wantedLevel) {
-                    World.spawnPoliceUnit(this.player.pos.x, this.player.pos.z);
+                if (this.wantedLevel >= 5) {
+                    while (World.policeCars.length < this.wantedLevel) {
+                        World.spawnPoliceUnit(this.player.pos.x, this.player.pos.z);
+                    }
+                    if (prev < 5) UI.showSubtitle('MUMBAI POLICE', '"All units! Maximum threat — the whole force is moving in!"', 3200);
+                } else if (World.policeCars.length > 0) {
+                    // Police only show up at 5 stars
+                    World.policeCars.forEach(p => {
+                        World.scene.remove(p.mesh);
+                        World.vehicles = World.vehicles.filter(v => v !== p);
+                    });
+                    World.policeCars = [];
                 }
                 if (this.wantedLevel === 0 && prev > 0) {
-                    Achievements.unlock('great_escape');
+                    if (!PoliceHQ.active) Achievements.unlock('great_escape');
                     // Despawn excess police
                     World.policeCars.forEach(p => {
                         World.scene.remove(p.mesh);
@@ -3054,6 +4068,10 @@ const Terrain = {
             },
 
             collidesWithBuilding(x, z, radius = 1.1) {
+                if (Properties.insideHome) {
+                    const cx = Properties.interiorCenter.x, cz = Properties.interiorCenter.z;
+                    return x - radius < cx - 10.15 || x + radius > cx + 10.15 || z - radius < cz - 10.15 || z + radius > cz + 10.15;
+                }
                 if (Terrain.ready) {
                     if (Math.abs(x) > 2000 || Math.abs(z) > 2000) return true;
                     if (Terrain.cityDist(x, z) > 0 && Terrain.blocked(x, z, radius)) return true;
@@ -3071,6 +4089,7 @@ const Terrain = {
                 if (!this.started || this.paused) return;
 
                 World.updateDayNight(dt);
+                Properties.tick(dt);
 
                 const forwardInput = (this.keys['KeyW'] || this.keys['ArrowUp'] ? 1 : 0) - (this.keys['KeyS'] || this.keys['ArrowDown'] ? 1 : 0);
                 const turnInput = (this.keys['KeyA'] || this.keys['ArrowLeft'] ? 1 : 0) - (this.keys['KeyD'] || this.keys['ArrowRight'] ? 1 : 0);
@@ -3078,8 +4097,8 @@ const Terrain = {
                 if (!this.player.inVehicle) {
                     /* -------- CAMERA-RELATIVE ON-FOOT MOVEMENT -------- */
                     const sprinting = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) && this.stamina > 5;
-                    const swimming = Terrain.inWater(this.player.pos.x, this.player.pos.z);
-                    const steep = Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
+                    const swimming = !Properties.insideHome && Terrain.inWater(this.player.pos.x, this.player.pos.z);
+                    const steep = Properties.insideHome ? 0 : Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
                     const moveSpeed = swimming ? 4.8 : (sprinting ? 14.5 : 8.5) / (1 + steep);
                     if (sprinting && (forwardInput !== 0 || turnInput !== 0)) {
                         this.stamina = Math.max(0, this.stamina - dt * 22);
@@ -3142,7 +4161,7 @@ const Terrain = {
                     // Gravity
                     this.player.velY -= 24 * dt;
                     this.player.pos.y += this.player.velY * dt;
-                    const gY = Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
+                    const gY = Properties.insideHome ? 0 : Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
                     if (this.player.pos.y <= gY || (this.player.onGround && this.player.velY <= 0 && this.player.pos.y - gY < 0.6)) {
                         this.player.pos.y = gY;
                         this.player.velY = 0;
@@ -3160,16 +4179,27 @@ const Terrain = {
                     World.playerMesh.position.copy(this.player.pos);
                     World.playerMesh.rotation.y = this.player.rotY;
 
-                    // Check nearby vehicles for prompt
+                    // Context prompt for homes and vehicles.
+                    const nearHouse = Properties.getNearby(3.8);
                     let nearVeh = null;
                     for (const v of World.vehicles) {
-                        if (this.player.pos.distanceTo(v.mesh.position) < 4.5) {
+                        if (!Properties.insideHome && this.player.pos.distanceTo(v.mesh.position) < 4.5) {
                             nearVeh = v;
                             break;
                         }
                     }
                     const prompt = document.getElementById('interact-prompt');
-                    if (nearVeh) {
+                    if (Properties.insideHome) {
+                        const bedDistance = Math.hypot(this.player.pos.x - Properties.interiorBed.x, this.player.pos.z - Properties.interiorBed.z);
+                        const doorDistance = Math.hypot(this.player.pos.x - Properties.interiorDoor.x, this.player.pos.z - Properties.interiorDoor.z);
+                        prompt.classList.remove('hidden');
+                        if (bedDistance < 2.9) prompt.innerHTML = `PRESS <span class="text-emerald-300">[F]</span> TO SLEEP · RESTORE HEALTH & STAMINA`;
+                        else if (doorDistance < 3.4) prompt.innerHTML = `PRESS <span class="text-amber-300">[F]</span> TO LEAVE YOUR HOME`;
+                        else prompt.innerHTML = `WELCOME HOME · GREEN RING: SLEEP · YELLOW RING: EXIT`;
+                    } else if (nearHouse) {
+                        prompt.classList.remove('hidden');
+                        prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO ${Properties.owned.has(nearHouse.id) ? 'ENTER YOUR HOME' : 'VIEW HOUSE FOR SALE'} · ${nearHouse.name.toUpperCase()}`;
+                    } else if (nearVeh) {
                         prompt.classList.remove('hidden');
                         prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO DRIVE ${nearVeh.name.toUpperCase()}`;
                     } else {
@@ -3318,6 +4348,7 @@ const Terrain = {
                         c.collected = true;
                         c.mesh.visible = false;
                         Achievements.counters.mangoes++;
+                        Inventory.add('golden_mango');
                         this.addCash(1000);
                         UI.showBanner('GOLDEN MANGO FOUND!', `+ ₹1,000 (${Achievements.counters.mangoes}/5)`);
                         if (Achievements.counters.mangoes >= 3) {
@@ -3337,6 +4368,8 @@ const Terrain = {
 
                 NPCs.update(dt);
                 Heist.update(dt);
+                PoliceHQ.update(dt);
+                Crimes.update(dt);
 
                 /* -------- SMOOTH 360° POINTER-LOCK ORBIT CAMERA -------- */
                 const baseDist = this.player.inVehicle ? this.cameraDistance + 3.5 : this.cameraDistance;
@@ -3426,16 +4459,47 @@ const Terrain = {
                     for (let i = 0; i < NPCs.active; i++) {
                         const n = NPCs.list[i], nx = (n.x - Game.player.pos.x) * scale, ny = (n.z - Game.player.pos.z) * scale;
                         if (Math.abs(nx) > 120 || Math.abs(ny) > 120) continue;
-                        ctx.fillRect(nx - 1, ny - 1, 2, 2);
+                        if (n.crime && n.crime.witnessed && !n.crime.reported && n.crime.stage === 'escape') {
+                            ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(nx, ny, 3.6 + Math.sin(performance.now() * 0.012), 0, Math.PI * 2); ctx.fill();
+                            ctx.fillStyle = 'rgba(226,232,240,0.7)';
+                        } else ctx.fillRect(nx - 1, ny - 1, 2, 2);
                     }
                 }
+                for (const st of PoliceHQ.stations) {
+                    const px4 = (st.x - Game.player.pos.x) * scale, py4 = (st.z - Game.player.pos.z) * scale;
+                    if (Math.abs(px4) > 120 || Math.abs(py4) > 120) continue;
+                    ctx.fillStyle = '#3b82f6'; ctx.fillRect(px4 - 4.5, py4 - 4.5, 9, 9);
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(px4 - 4.5, py4 - 4.5, 9, 9);
+                }
+                if (PoliceHQ.jail) {
+                    const jx4 = (PoliceHQ.jail.x - Game.player.pos.x) * scale, jy4 = (PoliceHQ.jail.z - Game.player.pos.z) * scale;
+                    if (Math.abs(jx4) <= 120 && Math.abs(jy4) <= 120) {
+                        ctx.fillStyle = '#fb923c'; ctx.fillRect(jx4 - 6, jy4 - 6, 12, 12);
+                        ctx.strokeStyle = '#1c1a22'; ctx.lineWidth = 1.5;
+                        for (let i = -3; i <= 3; i += 3) { ctx.beginPath(); ctx.moveTo(jx4 + i, jy4 - 6); ctx.lineTo(jx4 + i, jy4 + 6); ctx.stroke(); }
+                    }
+                }
+                // Property markers: amber = for sale, green = player-owned.
+                for (const house of Properties.houses) {
+                    const hx = (house.x - Game.player.pos.x) * scale;
+                    const hz = (house.z - Game.player.pos.z) * scale;
+                    if (Math.abs(hx) > 120 || Math.abs(hz) > 120) continue;
+                    ctx.fillStyle = Properties.owned.has(house.id) ? '#22c55e' : '#fbbf24';
+                    ctx.beginPath();
+                    ctx.arc(hx, hz, 4.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#111827';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+
                 for (const s of Heist.shops) {
                     const sx3 = (s.fx - Game.player.pos.x) * scale, sy3 = (s.cz - Game.player.pos.z) * scale;
                     if (Math.abs(sx3) > 120 || Math.abs(sy3) > 120) continue;
                     ctx.fillStyle = s.state === 'closed' ? '#ff4fa3' : s.state === 'broken' ? '#ffb347' : '#64748b';
                     ctx.beginPath(); ctx.arc(sx3, sy3, 3.4, 0, Math.PI * 2); ctx.fill();
                 }
-                if (Terrain.ready && Settings.v.radarTerrain) {
+                if (!Properties.insideHome && Terrain.ready && Settings.v.radarTerrain) {
                     const px = Game.player.pos.x, pz = Game.player.pos.z, st = 10;
                     for (let oy = -130; oy <= 130; oy += st) {
                         for (let ox = -130; ox <= 130; ox += st) {
@@ -3527,6 +4591,37 @@ const Terrain = {
 
             mode: null,
 
+            invSel: 0, invMsg: '',
+            renderInventory() {
+                this.mode = 'inventory';
+                Inventory.init();
+                const body = document.getElementById('modal-body');
+                document.getElementById('modal-title').textContent = `🎒 INVENTORY (${Inventory.slots.length}/${Inventory.MAX_SLOTS} slots)`;
+                const sel = Math.min(this.invSel, Math.max(0, Inventory.slots.length - 1)), cur = Inventory.slots[sel], d = cur && Inventory.items[cur.id];
+                const cells = [];
+                for (let i = 0; i < Inventory.MAX_SLOTS; i++) {
+                    const s = Inventory.slots[i], it = s && Inventory.items[s.id];
+                    cells.push(`<button onclick="UI.invSel=${i}; UI.invMsg=''; UI.renderInventory()" class="relative aspect-square rounded-xl border text-3xl flex items-center justify-center cursor-pointer transition ${i === sel && it ? 'border-pink-400 bg-pink-400/15' : 'border-white/10 bg-white/5 hover:bg-white/10'}">
+                        ${it ? it.icon : ''}${it ? `<span class="absolute bottom-1 right-1.5 text-[11px] font-extrabold text-white">${s.n}</span>` : ''}
+                        ${i < 4 ? `<span class="absolute top-1 left-1.5 text-[9px] font-extrabold text-amber-300">${i + 3}</span>` : ''}</button>`);
+                }
+                const detail = d ? `
+                    <div class="mt-3 p-3 rounded-xl bg-white/5 border border-white/10">
+                        <div class="flex items-center gap-3"><span class="text-3xl">${d.icon}</span>
+                            <div class="flex-1"><div class="text-sm font-bold text-white">${d.name} <span class="text-slate-400 font-normal">×${cur.n}</span></div>
+                            <div class="text-[11px] text-slate-300">${d.desc}${d.type === 'loot' ? ` Worth about ₹${d.value.toLocaleString('en-IN')}.` : ''}</div></div></div>
+                        <div class="flex gap-2 mt-3">
+                            ${d.type === 'consumable' ? `<button onclick="UI.invMsg = Inventory.use('${d.id}'); UI.renderInventory()" class="px-5 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] cursor-pointer">USE</button>` : ''}
+                            <button onclick="UI.invMsg = Inventory.drop('${d.id}'); UI.renderInventory()" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white cursor-pointer">DROP 1</button>
+                        </div>
+                    </div>` : `<div class="mt-3 p-4 rounded-xl bg-white/5 border border-white/10 text-center text-xs text-slate-400">Your inventory is empty. Buy snacks and supplies from shops, or rob a few and sell the loot.</div>`;
+                body.innerHTML = `
+                    <div class="grid grid-cols-4 gap-2">${cells.join('')}</div>
+                    ${detail}
+                    <div class="mt-2 min-h-[1.25rem] text-[11px] text-pink-300">${this.invMsg || ''}</div>
+                    <div class="text-[10px] text-slate-500">Keys <b>3–6</b> quick-use the first four slots during play. Max ${Inventory.STACK} per stack.</div>`;
+            },
+
             shop: null, shopMsg: '',
             openShop(s) {
                 const overlay = document.getElementById('modal-overlay');
@@ -3553,7 +4648,8 @@ const Terrain = {
                             <button onclick="Heist.buy(${i})" class="shrink-0 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wider ${can ? 'bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] cursor-pointer' : 'bg-white/10 text-white/40 cursor-not-allowed'}">₹${it.p.toLocaleString('en-IN')}</button>
                         </div>`;
                     }).join('') + `</div>
-                    <div class="text-[10px] text-slate-500 mt-3">Tip: hold [G] at the register to rob the place instead — but expect police!</div>`;
+                    ${Inventory.sellHtml()}
+                    <div class="text-[10px] text-slate-500 mt-3">Purchases go to your inventory — press [I] to use them. Hold [G] at the register to rob the place instead!</div>`;
             },
 
             renderSettings() {
@@ -3619,6 +4715,62 @@ const Terrain = {
                 body.scrollTop = top;
             },
 
+            renderProperties() {
+                const body = document.getElementById('modal-body');
+                const total = Properties.totalRentPerCycle();
+                const ownedCount = Properties.owned.size;
+                const next = Properties.nextRentSeconds();
+                body.innerHTML = `
+                    <div class="rounded-2xl border border-emerald-300/25 bg-emerald-500/10 p-4 mb-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[10px] font-extrabold tracking-[0.22em] text-emerald-200">YOUR PROPERTY PORTFOLIO</div>
+                                <div class="mt-1 text-xl font-extrabold text-white">${ownedCount} / ${Properties.catalog.length} homes owned</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] font-bold tracking-widest text-white/60">RENT EACH CYCLE</div>
+                                <div class="text-2xl font-extrabold text-emerald-300">₹${total.toLocaleString('en-IN')}</div>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between text-[11px] text-white/75">
+                            <span>Next rent payout</span><strong class="text-amber-200">${ownedCount ? `${next}s` : 'Buy a home to start earning'}</strong>
+                        </div>
+                        <div class="mt-2 h-1.5 rounded-full bg-black/30 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300" style="width:${ownedCount ? Math.min(100, (Properties.rentClock / Properties.rentInterval) * 100) : 0}%"></div></div>
+                        <div class="mt-2 text-[10px] text-white/55">Rent is deposited automatically every 3 in-game hours while you play. Enter an owned house with [F], use the green bed marker to sleep, and the yellow door marker to leave.</div>
+                    </div>
+                    ${Properties.catalog.map(p => {
+                        const owned = Properties.owned.has(p.id);
+                        const selected = Properties.selectedId === p.id;
+                        const canBuy = Game.cash >= p.price;
+                        return `
+                            <div class="p-4 mb-3 rounded-2xl border ${owned ? 'border-emerald-400/60 bg-emerald-500/10' : selected ? 'border-amber-300/70 bg-amber-400/10' : 'border-white/10 bg-slate-900/75'}">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="text-sm font-extrabold text-white">${p.name}</span>
+                                            ${owned ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[9px] font-extrabold tracking-widest">${Properties.homeId === p.id ? 'YOUR HOME' : 'OWNED'}</span>` : '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 text-[9px] font-extrabold tracking-widest">FOR SALE</span>'}
+                                        </div>
+                                        <div class="mt-1 text-[10px] font-bold tracking-widest text-pink-200">${p.area.toUpperCase()}</div>
+                                        <p class="mt-2 text-[11px] leading-relaxed text-slate-300">${p.detail}</p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="text-[9px] font-bold tracking-widest text-white/50">PURCHASE PRICE</div>
+                                        <div class="text-lg font-extrabold text-white">₹${p.price.toLocaleString('en-IN')}</div>
+                                    </div>
+                                </div>
+                                <div class="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                                    <div>
+                                        <div class="text-[9px] font-bold tracking-widest text-white/50">RENT PER PAYOUT</div>
+                                        <div class="text-base font-extrabold text-emerald-300">₹${p.rent.toLocaleString('en-IN')} <span class="text-[10px] font-semibold text-white/55">/ 3 game hours</span></div>
+                                    </div>
+                                    ${owned ? `<div class="flex flex-wrap justify-end gap-2"><button onclick="Properties.visit('${p.id}')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] font-extrabold tracking-widest">VISIT HOME</button><button onclick="Properties.setHome('${p.id}')" class="px-4 py-2 rounded-full ${Properties.homeId === p.id ? 'bg-emerald-400 text-[#06281a]' : 'bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35'} text-[10px] font-extrabold tracking-widest">${Properties.homeId === p.id ? 'CURRENT HOME' : 'SET AS HOME'}</button></div>` : `<button onclick="Properties.buy('${p.id}')" class="px-5 py-2 rounded-full ${canBuy ? 'bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] hover:brightness-110' : 'bg-white/10 text-white/45 cursor-not-allowed'} text-[11px] font-extrabold tracking-widest" ${canBuy ? '' : 'disabled'}>${canBuy ? 'BUY HOUSE' : `NEED ₹${(p.price - Game.cash).toLocaleString('en-IN')} MORE`}</button>`}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                `;
+            },
+
             toggleMenu(type) {
                 const overlay = document.getElementById('modal-overlay');
                 const title = document.getElementById('modal-title');
@@ -3635,7 +4787,10 @@ const Terrain = {
                 overlay.classList.add('flex');
                 this.mode = type;
 
-                if (type === 'achievements') {
+                if (type === 'properties') {
+                    title.textContent = '⌂ NAYA MUMBAI REAL ESTATE';
+                    this.renderProperties();
+                } else if (type === 'achievements') {
                     title.textContent = `🏆 NAYA MUMBAI ACHIEVEMENTS (${Achievements.unlocked.length}/${ACHIEVEMENTS_LIST.length})`;
                     body.innerHTML = ACHIEVEMENTS_LIST.map(a => {
                         const done = Achievements.unlocked.includes(a.id);
@@ -3658,16 +4813,20 @@ const Terrain = {
                     }).join('');
                 } else if (type === 'settings') {
                     this.renderSettings();
+                } else if (type === 'inventory') {
+                    this.invMsg = '';
+                    this.renderInventory();
                 } else {
                     title.textContent = '⏸ GAME PAUSED // NAYA MUMBAI';
                     body.innerHTML = `
                         <div class="space-y-3 text-xs sm:text-sm text-slate-300">
                             <p><strong class="text-amber-300">WASD / Arrows:</strong> Walk, Sprint (+Shift) or Drive Vehicles</p>
-                            <p><strong class="text-cyan-300">F Key:</strong> Enter / Exit Auto-Rickshaws, Taxis, Supercars & Police Jeeps</p>
+                            <p><strong class="text-cyan-300">F Key:</strong> Enter / Exit vehicles, enter owned houses, sleep at the bed, or leave through the front door</p>
                             <p><strong class="text-fuchsia-300">H Key:</strong> Blast Indian Multi-Tone Horn ("Horn OK Please!")</p>
                             <p><strong class="text-emerald-300">C Key:</strong> Drink Cutting Chai to restore Health & Stamina</p>
                             <p><strong class="text-rose-300">E / Left Click:</strong> Swing Cricket Bat (causes chaos & attracts Police!)</p>
                             <p><strong class="text-amber-300">R Key:</strong> Switch Radio Station (Radio Mirchi 98.3 FM)</p>
+                            <p><strong class="text-sky-300">Police:</strong> Cops only show up at 5 stars (lower stars just fade away). If they catch you, you get busted. Spot a street crime? Knock the suspect down, press [F] to detain, then report it at a station for a reward. Surrender at a station with [F], or pay bail with [B] in jail.</p>
                             <button onclick="UI.renderSettings()" class="mt-2 px-5 py-2 rounded-full bg-gradient-to-r from-amber-300 to-pink-400 text-[#2a0a3a] text-xs font-extrabold tracking-widest cursor-pointer">⚙ SETTINGS &amp; PERFORMANCE</button>
                         </div>
                     `;
@@ -3719,7 +4878,15 @@ const Terrain = {
         window.addEventListener('keydown', (e) => {
             Game.keys[e.code] = true;
 
-            if (e.code === 'Tab' || e.code === 'KeyM') {
+            if (e.code === 'KeyI') {
+                e.preventDefault();
+                if (Game.started) UI.toggleMenu('inventory');
+            } else if (e.code === 'KeyP') {
+                e.preventDefault();
+                if (Game.started) UI.toggleMenu('properties');
+            } else if (!e.repeat && Game.started && !Game.paused && /^Digit[3-6]$/.test(e.code)) {
+                Inventory.useSlot(parseInt(e.code.slice(5), 10) - 3);
+            } else if (e.code === 'Tab' || e.code === 'KeyM') {
                 e.preventDefault();
                 UI.toggleMenu('achievements');
             } else if (e.code === 'Escape') {
@@ -3732,7 +4899,7 @@ const Terrain = {
             if (!Game.started || Game.paused) return;
 
             if (e.code === 'KeyF') {
-                if (!e.repeat && !Heist.pressF()) Game.toggleEnterExitVehicle();
+                if (!e.repeat && !Crimes.pressF() && !PoliceHQ.pressF() && !Heist.pressF() && !Properties.pressF()) Game.toggleEnterExitVehicle();
             } else if (e.code === 'KeyH') {
                 if (Game.player.inVehicle) {
                     SoundEngine.playIndianHorn(Game.player.inVehicle.type === 'rickshaw');
@@ -3785,7 +4952,9 @@ const Terrain = {
         window.onload = () => {
             Achievements.load();
             Settings.load();
+            Properties.load();
             World.init();
+            Inventory.init();
             requestAnimationFrame((t) => Game.loop(t));
         };
     </script>
