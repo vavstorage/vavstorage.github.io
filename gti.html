@@ -3412,10 +3412,18 @@ const Terrain = {
         /* -------------------- 5B. HOMES, OWNERSHIP & RENT -------------------- */
         const Properties = {
             catalog: [
-                { id: 'starter-home', name: 'Nerul Starter Home', area: 'West Quarter', price: 4200, rent: 180, ix: 0, iz: 0, color: '#f4a261', detail: 'A compact two-storey home that is perfect for a first property.' },
-                { id: 'palm-bungalow', name: 'Palm View Bungalow', area: 'North Shore', price: 8500, rent: 380, ix: 0, iz: 3, color: '#55c69b', detail: 'A sunny family bungalow with a little garden and a wide porch.' },
-                { id: 'harbour-villa', name: 'Harbour Villa', area: 'East Docks', price: 16000, rent: 760, ix: 3, iz: 0, color: '#62b6e8', detail: 'A spacious villa close to the waterfront and city roads.' },
-                { id: 'skyline-estate', name: 'Skyline Estate', area: 'Sky Tower Quarter', price: 28000, rent: 1350, ix: 3, iz: 3, color: '#c084fc', detail: 'A premium city home with the highest rental return.' }
+                { id: 'starter-home', name: 'Nerul Starter Home', area: 'West Quarter', price: 4200, rent: 180, ix: 0, iz: 0, color: '#f4a261', style: 'starter',
+                  detail: 'A cosy two-storey Mumbai home with a tiled gable roof, a balcony with a laundry line and a scooter in the yard. Compact 1BHK inside.',
+                  perks: ['🏠 Gabled tile roof', '🛵 Scooter & tulsi garden', '🍵 Kitchenette: cook chai', '🪔 Pooja shelf'] },
+                { id: 'palm-bungalow', name: 'Palm View Bungalow', area: 'North Shore', price: 8500, rent: 380, ix: 0, iz: 3, color: '#55c69b', style: 'bungalow',
+                  detail: 'A sprawling single-storey bungalow with a wide verandah, picket fence and palm garden. Beamed ceilings, a dining hall and a hanging swing inside.',
+                  perks: ['🌴 Palm garden & verandah', '🪑 Dining hall for six', '🧺 Fridge snacks', '🪔 Pooja corner', '🛋️ Jhoola swing'] },
+                { id: 'harbour-villa', name: 'Harbour Villa', area: 'East Docks', price: 16000, rent: 760, ix: 3, iz: 0, color: '#62b6e8', style: 'villa',
+                  detail: 'A modern waterfront villa with a glass tower, a splash pool and a boat in the yard. Open-plan living, a fish tank and a sea-view window.',
+                  perks: ['🏊 Front-yard pool', '⛵ Boat on a trailer', '🐠 Aquarium: relax', '🔭 Telescope', '🍋 Island kitchen'] },
+                { id: 'skyline-estate', name: 'Skyline Estate', area: 'Sky Tower Quarter', price: 28000, rent: 1350, ix: 3, iz: 3, color: '#c084fc', style: 'estate',
+                  detail: 'A three-storey glass-and-stone mansion behind golden gates, with a sports car, a rooftop terrace and a double-height marble hall.',
+                  perks: ['🏎️ Sports car & garage', '🌆 Rooftop terrace & helipad', '🎹 Grand piano', '🍸 Home bar', '🔥 Fireplace'] }
             ],
             owned: new Set(),
             houses: [],
@@ -3425,10 +3433,16 @@ const Terrain = {
             currentHomeId: null,
             returnPosition: null,
             previousCamera: null,
+            interiors: {},
+            cur: null,
             interiorGroup: null,
-            interiorBed: { x: 3006.4, z: 2997.2 },
-            interiorDoor: { x: 3000, z: 3008.1 },
-            interiorCenter: { x: 3000, z: 3000 },
+            interiorBed: { x: 0, z: 0 },
+            interiorDoor: { x: 0, z: 0 },
+            interiorCenter: { x: 0, z: 0 },
+            interiorBounds: { hx: 9, hz: 9, h: 6 },
+            interiorColliders: [],
+            interiorSpots: [],
+            t: 0,
             rentClock: 0,
             rentInterval: 180, // Game minutes; at 2.5 game minutes/second this is 72 real seconds.
 
@@ -3454,170 +3468,803 @@ const Terrain = {
                 } catch (e) { /* local storage may be unavailable */ }
             },
 
+            /* ================= canvas textures shared by the homes ================= */
+            canvasTex(w, h, draw, repeat) {
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                draw(c.getContext('2d'), w, h);
+                const t = new THREE.CanvasTexture(c);
+                if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+                t.anisotropy = 4;
+                return t;
+            },
+            tex: {
+                tiles(P, c1, c2, rep) { return P.canvasTex(128, 128, (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? c1 : c2; g.fillRect(x * 32, y * 32, 32, 32); g.strokeStyle = 'rgba(0,0,0,0.18)'; g.strokeRect(x * 32 + 0.5, y * 32 + 0.5, 31, 31); } }, rep); },
+                planks(P, base, rep) { return P.canvasTex(128, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { const s = 0.9 + Math.random() * 0.2; const col = new THREE.Color(base).multiplyScalar(s); g.fillStyle = `rgb(${col.r * 255 | 0},${col.g * 255 | 0},${col.b * 255 | 0})`; g.fillRect(0, i * 16, 128, 16); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, i * 16, 128, 1); g.fillRect((i * 37) % 128, i * 16, 1, 16); } }, rep); },
+                marble(P, rep) { return P.canvasTex(256, 256, (g, w, h) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#1a1822' : '#f1ede6'; g.fillRect(x * 128, y * 128, 128, 128); g.strokeStyle = (x + y) % 2 ? 'rgba(255,255,255,0.12)' : 'rgba(120,110,130,0.25)'; g.lineWidth = 1; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(x * 128 + Math.random() * 128, y * 128); g.bezierCurveTo(x * 128 + Math.random() * 128, y * 128 + 40, x * 128 + Math.random() * 128, y * 128 + 90, x * 128 + Math.random() * 128, y * 128 + 128); g.stroke(); } } g.strokeStyle = '#c9a24a'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254); g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke(); }, rep); },
+                rug(P, c1, c2, c3) { return P.canvasTex(128, 96, (g, w, h) => { g.fillStyle = c1; g.fillRect(0, 0, w, h); g.strokeStyle = c2; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); g.strokeStyle = c3; g.lineWidth = 3; g.strokeRect(20, 20, w - 40, h - 40); g.fillStyle = c3; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(30 + i * 17, h / 2, 5, 0, 6.3); g.fill(); } }); },
+                seaView(P) { return P.canvasTex(512, 256, (g, w, h) => { const sky = g.createLinearGradient(0, 0, 0, h * 0.55); sky.addColorStop(0, '#79c8f2'); sky.addColorStop(1, '#ffe9c4'); g.fillStyle = sky; g.fillRect(0, 0, w, h * 0.55); const sea = g.createLinearGradient(0, h * 0.55, 0, h); sea.addColorStop(0, '#2aa3c4'); sea.addColorStop(1, '#0b4f7a'); g.fillStyle = sea; g.fillRect(0, h * 0.55, w, h * 0.45); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { g.globalAlpha = 0.7; g.beginPath(); g.ellipse(60 + i * 85, 40 + (i % 3) * 25, 40, 11, 0, 0, 6.3); g.fill(); } g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(330, 150); g.lineTo(330, 100); g.lineTo(365, 150); g.fill(); g.fillStyle = '#7a3b2a'; g.fillRect(320, 150, 52, 8); g.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, h * 0.58 + Math.random() * h * 0.4, 18, 2); }); },
+                skyline(P) { return P.canvasTex(512, 256, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#2b1055'); s.addColorStop(0.6, '#ff4f9a'); s.addColorStop(1, '#ffb36b'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = '#120a22'; for (let x = 0; x < w; x += 34) { const bh = 60 + Math.random() * 130; g.fillRect(x, h - bh, 30, bh); g.fillStyle = '#ffd36e'; for (let y = h - bh + 8; y < h - 8; y += 14) if (Math.random() < 0.55) g.fillRect(x + 6, y, 5, 6), g.fillRect(x + 18, y, 5, 6); g.fillStyle = '#120a22'; } }); },
+                art(P, a, b) { return P.canvasTex(128, 96, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(w * 0.62, h * 0.4, 24, 0, 6.3); g.stroke(); g.beginPath(); g.moveTo(0, h * 0.8); g.bezierCurveTo(w * 0.3, h * 0.5, w * 0.6, h * 1.0, w, h * 0.6); g.stroke(); }); },
+                screen(P, a, b) { return P.canvasTex(128, 72, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(w * 0.3, h * 0.45, 12, 0, 6.3); g.fill(); g.fillRect(w * 0.5, h * 0.3, 40, 5); g.fillRect(w * 0.5, h * 0.5, 30, 5); }); }
+            },
+
+            /* ================= furniture / shell toolkit ================= */
+            roomKit(R) {
+                const P = this, g = R.group;
+                const B = this.unitBox || (this.unitBox = new THREE.BoxGeometry(1, 1, 1));
+                const M = (color, rough = 0.85, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough }, extra || {}));
+                const box = (m, w, h, d, x, y, z, parent = g) => { const o = new THREE.Mesh(B, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+                const cyl = (m, rt, rb, h, x, y, z, parent = g, seg = 14) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+                const ball = (m, r, x, y, z, parent = g) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+                const col = (x, z, w, d, pad = 0.12) => R.colliders.push({ minX: R.cx + x - w / 2 - pad, maxX: R.cx + x + w / 2 + pad, minZ: R.cz + z - d / 2 - pad, maxZ: R.cz + z + d / 2 + pad });
+                const furn = (x, z, q, w, d, solid = true) => {
+                    const f = new THREE.Group(); f.position.set(x, 0, z); f.rotation.y = q * Math.PI / 2; g.add(f);
+                    if (solid) { const sw = q % 2 === 1; col(x, z, sw ? d : w, sw ? w : d); }
+                    return f;
+                };
+                const toW = (x, z, q, lx, lz) => { const a = q * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return { x: x + lx * c + lz * s, z: z - lx * s + lz * c }; };
+                const ring = (x, z, color, r = 0.8) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 8, 28), new THREE.MeshBasicMaterial({ color })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.12, z); g.add(m); return m; };
+                const spot = (x, z, label, fn, color = '#22d3ee') => { ring(x, z, color); R.spots.push({ x: R.cx + x, z: R.cz + z, label, fn, cd: 0 }); };
+                const glowMat = (color, intensity = 0.9) => M(color, 0.4, { emissive: color, emissiveIntensity: intensity });
+
+                const K = { M, box, cyl, ball, col, furn, toW, ring, spot, glowMat };
+
+                /* ---- room shell: floor, walls with a doorway, ceiling, door ---- */
+                K.shell = (floorMat, wallMat, ceilMat, trimMat, doorW = 3.6) => {
+                    const { W, D, H } = R, t = 0.45, side = (W - doorW) / 2;
+                    box(floorMat, W + t, 0.4, D + t, 0, -0.2, 0);
+                    box(wallMat, W + t, H, t, 0, H / 2, -D / 2); box(wallMat, t, H, D, -W / 2, H / 2, 0); box(wallMat, t, H, D, W / 2, H / 2, 0);
+                    box(wallMat, side, H, t, -(doorW / 2 + side / 2), H / 2, D / 2); box(wallMat, side, H, t, (doorW / 2 + side / 2), H / 2, D / 2);
+                    box(wallMat, doorW, H - 4.9, t, 0, (H + 4.9) / 2, D / 2);
+                    box(ceilMat, W + t, 0.4, D + t, 0, H + 0.2, 0);
+                    // skirting boards
+                    box(trimMat, W, 0.28, 0.14, 0, 0.14, -D / 2 + 0.3); box(trimMat, 0.14, 0.28, D, -W / 2 + 0.3, 0.14, 0); box(trimMat, 0.14, 0.28, D, W / 2 - 0.3, 0.14, 0);
+                    box(trimMat, side, 0.28, 0.14, -(doorW / 2 + side / 2), 0.14, D / 2 - 0.3); box(trimMat, side, 0.28, 0.14, (doorW / 2 + side / 2), 0.14, D / 2 - 0.3);
+                    // front door (closed from the inside) and frame
+                    box(M('#6b4a35', 0.7), doorW - 0.3, 4.75, 0.2, 0, 2.4, D / 2 - 0.12);
+                    box(trimMat, 0.22, 4.9, 0.3, -doorW / 2, 2.45, D / 2 - 0.15); box(trimMat, 0.22, 4.9, 0.3, doorW / 2, 2.45, D / 2 - 0.15); box(trimMat, doorW + 0.2, 0.22, 0.3, 0, 4.9, D / 2 - 0.15);
+                    ball(M('#facc15', 0.25, { metalness: 0.8 }), 0.12, doorW / 2 - 0.5, 2.4, D / 2 - 0.3);
+                    // exit marker + spawn point
+                    R.exitPos = { x: 0, z: D / 2 - 2.1 };
+                    ring(R.exitPos.x, R.exitPos.z, '#fbbf24', 0.9);
+                    R.door = { x: R.cx + R.exitPos.x, z: R.cz + R.exitPos.z };
+                    R.spawn = { x: 0, z: D / 2 - 6.4 };
+                    R.hx = W / 2 - 0.8; R.hz = D / 2 - 0.8;
+                };
+
+                /* ---- furniture ---- */
+                K.sofa = (x, z, q, len, mat, cushionMat) => {
+                    const f = furn(x, z, q, len, 1.9);
+                    box(mat, len, 0.7, 1.8, 0, 0.55, 0, f); box(mat, len, 1.4, 0.42, 0, 1.2, -0.75, f);
+                    box(mat, 0.45, 1.1, 1.8, -len / 2 + 0.22, 0.85, 0, f); box(mat, 0.45, 1.1, 1.8, len / 2 - 0.22, 0.85, 0, f);
+                    const n = Math.max(2, Math.round((len - 1) / 1.3));
+                    for (let i = 0; i < n; i++) box(cushionMat || mat, (len - 1.0) / n - 0.08, 0.35, 1.1, -((len - 1.0) / 2) + ((len - 1.0) / n) * (i + 0.5), 1.05, 0.2, f);
+                    return f;
+                };
+                K.armchair = (x, z, q, mat) => { const f = furn(x, z, q, 1.7, 1.7); box(mat, 1.6, 0.6, 1.6, 0, 0.5, 0, f); box(mat, 1.6, 1.2, 0.35, 0, 1.0, -0.65, f); box(mat, 0.35, 0.9, 1.5, -0.62, 0.8, 0, f); box(mat, 0.35, 0.9, 1.5, 0.62, 0.8, 0, f); return f; };
+                K.table = (x, z, q, w, d, topMat, legMat) => { const f = furn(x, z, q, w, d); box(topMat, w, 0.14, d, 0, 1.45, 0, f); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(legMat || topMat, 0.14, 1.4, 0.14, sx * (w / 2 - 0.15), 0.7, sz * (d / 2 - 0.15), f); return f; };
+                K.coffee = (x, z, q, w, d, mat) => { const f = furn(x, z, q, w, d); box(mat, w, 0.12, d, 0, 0.8, 0, f); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(mat, 0.1, 0.75, 0.1, sx * (w / 2 - 0.12), 0.38, sz * (d / 2 - 0.12), f); return f; };
+                K.chair = (x, z, q, mat, seatMat) => { const f = furn(x, z, q, 0.95, 0.95); box(seatMat || mat, 0.9, 0.12, 0.9, 0, 0.85, 0, f); box(mat, 0.9, 1.1, 0.12, 0, 1.4, -0.4, f); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(mat, 0.1, 0.85, 0.1, sx * 0.38, 0.42, sz * 0.38, f); return f; };
+                K.stool = (x, z, mat) => { furn(x, z, 0, 0.8, 0.8); cyl(mat, 0.32, 0.32, 0.14, x, 1.25, z); cyl(mat, 0.07, 0.07, 1.2, x, 0.6, z); cyl(mat, 0.3, 0.3, 0.06, x, 0.05, z); };
+                K.bed = (x, z, q, w, d, frameMat, sheetMat, blanketMat, pillowMat) => {
+                    const f = furn(x, z, q, w, d);
+                    box(frameMat, w, 0.6, d, 0, 0.45, 0, f); box(sheetMat, w - 0.3, 0.4, d - 0.35, 0, 0.88, 0.1, f);
+                    box(blanketMat, w - 0.3, 0.2, d * 0.5, 0, 1.15, d * 0.2, f);
+                    box(frameMat, w + 0.1, 1.7, 0.3, 0, 1.15, -d / 2 + 0.15, f);
+                    const pw = Math.min(1.5, w / 2 - 0.3);
+                    if (w > 4) { box(pillowMat, pw, 0.24, 0.95, -w / 4, 1.2, -d / 2 + 0.9, f); box(pillowMat, pw, 0.24, 0.95, w / 4, 1.2, -d / 2 + 0.9, f); }
+                    else box(pillowMat, pw, 0.24, 0.95, 0, 1.2, -d / 2 + 0.9, f);
+                    return f;
+                };
+                K.shelf = (x, z, q, w, h, frameMat) => {
+                    const f = furn(x, z, q, w, 0.9);
+                    box(frameMat, w, h, 0.2, 0, h / 2, -0.35, f); box(frameMat, 0.15, h, 0.8, -w / 2 + 0.07, h / 2, 0, f); box(frameMat, 0.15, h, 0.8, w / 2 - 0.07, h / 2, 0, f);
+                    const rows = Math.max(3, Math.floor(h / 0.9));
+                    for (let r = 0; r <= rows; r++) {
+                        const y = 0.1 + (h - 0.2) * r / rows;
+                        box(frameMat, w, 0.1, 0.8, 0, y, 0, f);
+                        if (r < rows) for (let i = 0; i < Math.floor(w / 0.32); i++) {
+                            const hh = 0.5 + Math.random() * 0.3, c = ['#c1403d', '#2f6f9f', '#d8a03a', '#4f8a4b', '#7a4f9a', '#e9e2d0'][(r + i) % 6];
+                            box(M(c, 0.8), 0.24, hh, 0.5, -w / 2 + 0.3 + i * 0.32, y + 0.05 + hh / 2, -0.05, f);
+                        }
+                    }
+                    return f;
+                };
+                K.tv = (x, z, q, w, standMat, screenTex) => {
+                    const f = furn(x, z, q, w, 1.2);
+                    box(standMat, w, 0.9, 1.0, 0, 0.45, 0, f);
+                    box(M('#0c0c10', 0.4), w * 0.8, w * 0.46, 0.12, 0, 0.9 + w * 0.26, -0.1, f);
+                    const scr = box(new THREE.MeshBasicMaterial({ map: screenTex }), w * 0.74, w * 0.4, 0.04, 0, 0.9 + w * 0.26, -0.03, f);
+                    return { f, scr };
+                };
+                K.counter = (x, z, q, len, bodyMat, topMat) => { const f = furn(x, z, q, len, 1.4); box(bodyMat, len, 1.2, 1.3, 0, 0.6, 0, f); box(topMat, len + 0.08, 0.14, 1.45, 0, 1.27, 0, f); return f; };
+                K.fridge = (x, z, q, mat) => { const f = furn(x, z, q, 1.8, 1.7); box(mat, 1.7, 3.5, 1.6, 0, 1.75, 0, f); box(M('#888b92', 0.4, { metalness: 0.6 }), 0.1, 1.2, 0.12, 0.6, 2.3, 0.84, f); box(M('#888b92', 0.4, { metalness: 0.6 }), 0.1, 0.9, 0.12, 0.6, 0.9, 0.84, f); return f; };
+                K.plant = (x, z, s = 1, solid = true) => {
+                    if (solid) col(x, z, 1.1 * s, 1.1 * s, 0.05);
+                    cyl(M('#8a5a3b', 0.8), 0.5 * s, 0.38 * s, 0.8 * s, x, 0.4 * s, z);
+                    for (let i = 0; i < 7; i++) { const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.28 * s, 1.9 * s, 7), M(i % 2 ? '#2d8a4e' : '#38a85f', 1)); leaf.position.set(x + Math.cos(i * 0.9) * 0.4 * s, 1.5 * s, z + Math.sin(i * 0.9) * 0.4 * s); leaf.rotation.z = Math.cos(i * 0.9) * 0.35; leaf.rotation.x = Math.sin(i * 0.9) * 0.35; leaf.castShadow = true; g.add(leaf); }
+                };
+                K.rug = (x, z, w, d, tex) => { const m = box(new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }), w, 0.05, d, x, 0.03, z); m.castShadow = false; return m; };
+                K.art = (x, y, z, q, w, h, tex) => { const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.y = q * Math.PI / 2; g.add(f); box(M('#2a2020', 0.6), w + 0.25, h + 0.25, 0.1, 0, 0, 0, f); box(new THREE.MeshBasicMaterial({ map: tex }), w, h, 0.05, 0, 0, 0.06, f); return f; };
+                K.windowOn = (x, y, z, q, w, h, tex, trimMat) => {
+                    const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.y = q * Math.PI / 2; g.add(f);
+                    box(trimMat, w + 0.4, h + 0.4, 0.2, 0, 0, 0, f);
+                    box(tex ? new THREE.MeshBasicMaterial({ map: tex }) : M('#9fd8ff', 0.2, { emissive: '#4a8fb8', emissiveIntensity: 0.5 }), w, h, 0.12, 0, 0, 0.06, f);
+                    box(trimMat, 0.1, h, 0.16, 0, 0, 0.1, f); box(trimMat, w, 0.1, 0.16, 0, 0, 0.1, f);
+                    return f;
+                };
+                K.light = (color, intensity, dist, x, y, z) => { const l = new THREE.PointLight(color, intensity, dist, 1.7); l.position.set(x, y, z); g.add(l); return l; };
+                K.fan = (x, y, z) => {
+                    const grp = new THREE.Group(); grp.position.set(x, y, z); g.add(grp);
+                    cyl(M('#d9d4c8', 0.5), 0.06, 0.06, 0.5, 0, 0.25, 0, grp); cyl(M('#d9d4c8', 0.5), 0.22, 0.22, 0.16, 0, 0, 0, grp);
+                    const blades = new THREE.Group(); grp.add(blades);
+                    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(B, M('#c9b27a', 0.7)); b.scale.set(2.1, 0.04, 0.45); b.position.set(Math.cos(i * 2.094) * 1.15, -0.08, Math.sin(i * 2.094) * 1.15); b.rotation.y = -i * 2.094; blades.add(b); }
+                    R.anim.push((t, dt) => { blades.rotation.y += dt * 5; });
+                };
+                return K;
+            },
+
+            newRoom(idx, id, W, D, H) {
+                const group = new THREE.Group();
+                const R = { id, idx, cx: 3000 + idx * 90, cz: 3000, W, D, H, group, colliders: [], spots: [], anim: [], hx: W / 2 - 0.8, hz: D / 2 - 0.8, bed: null, door: null, spawn: null, camDist: 8 };
+                group.position.set(R.cx, 0, R.cz);
+                group.visible = false;
+                return R;
+            },
+
+            heal(hp = 0, st = 0) {
+                Game.health = Math.min(100, Game.health + hp);
+                Game.stamina = Math.min(100, Game.stamina + st);
+                document.getElementById('hud-health-bar').style.width = `${Game.health}%`;
+                document.getElementById('hud-stamina-bar').style.width = `${Game.stamina}%`;
+                SoundEngine.playTone(660, 0.1, 'sine', 0.06); SoundEngine.playTone(880, 0.12, 'sine', 0.05, 0.08);
+            },
+
+            /* ================= 1. NERUL STARTER HOME — compact 1BHK ================= */
+            buildStarterInterior(idx) {
+                const P = this, R = this.newRoom(idx, 'starter-home', 16, 15, 5.2), K = this.roomKit(R);
+                const { M, box, cyl, ball, spot } = K;
+                const floor = new THREE.MeshStandardMaterial({ map: this.tex.tiles(this, '#b5654a', '#a65a42', [4, 4]), roughness: 0.8 });
+                K.shell(floor, M('#f3e3c9'), M('#efe6d4'), M('#8a4b2d'));
+                const g = R.group, band = M('#f4a261', 0.9);
+                box(band, 15.6, 1.3, 0.06, 0, 0.65, -R.D / 2 + 0.26, g); box(band, 0.06, 1.3, 14.4, -R.W / 2 + 0.26, 0.65, 0, g); box(band, 0.06, 1.3, 14.4, R.W / 2 - 0.26, 0.65, 0, g);
+                const wood = M('#7a5232', 0.75), steel = M('#b8bcc4', 0.35, { metalness: 0.7 });
+
+                // living corner: TV, sofa, rug
+                const tv = K.tv(-4, -6.6, 0, 3.4, wood, this.tex.screen(this, '#3b82f6', '#9333ea'));
+                R.anim.push(t => { tv.scr.material.color.setHSL((t * 0.04) % 1, 0.3, 0.9); });
+                K.sofa(-4, -2.8, 2, 3.8, M('#8a2f3f'), M('#e8a65c'));
+                K.rug(-4, -4.6, 5.2, 3.2, this.tex.rug(this, '#c96a3c', '#f4a261', '#fff1d0'));
+                K.coffee(-4, -4.6, 0, 1.6, 0.9, wood);
+                K.art(-4, 3.5, -R.D / 2 + 0.3, 0, 1.9, 1.25, this.tex.art(this, '#f4a261', '#e76f51'));
+                K.windowOn(1.2, 3.3, -R.D / 2 + 0.3, 0, 2.2, 1.7, null, M('#8a4b2d'));
+
+                // single bed + trunk
+                K.bed(5.5, -4.2, 0, 3.2, 6.0, wood, M('#e9efff', 1), M('#2a6f97', 1), M('#ffffff', 1));
+                const trunk = K.furn(5.5, -0.5, 0, 2.4, 1.2); box(wood, 2.4, 0.8, 1.2, 0, 0.4, 0, trunk); box(M('#c9a24a', 0.4, { metalness: 0.6 }), 2.5, 0.1, 0.1, 0, 0.8, 0.3, trunk);
+                K.ring(2.5, -3.6, '#22c55e', 1.0);
+                R.bed = { x: R.cx + 2.5, z: R.cz - 3.6 };
+
+                // pooja shelf on the right wall (animated diya glow)
+                box(wood, 0.6, 0.12, 2.0, 7.45, 2.3, 1.2, g); box(M('#c9a24a', 0.35, { metalness: 0.6 }), 0.3, 0.6, 0.3, 7.5, 2.65, 0.6, g);
+                ball(M('#f2c14e', 0.5), 0.22, 7.5, 3.1, 0.6, g);
+                const diya = ball(K.glowMat('#ff9a3d', 1.2), 0.14, 7.4, 2.45, 1.6, g);
+                R.anim.push(t => { diya.material.emissiveIntensity = 0.9 + Math.sin(t * 9) * 0.35; });
+                box(M('#e11d48', 1), 0.05, 1.0, 1.4, 7.7, 3.4, 1.2, g);
+                spot(6.0, 1.2, 'Pray at the pooja shelf', () => { P.heal(0, 15); return 'You light the diya and offer a quiet prayer. +15 stamina'; }, '#fbbf24');
+                K.col(7.45, 1.2, 0.8, 2.0, 0.05);
+
+                // kitchenette on the left wall
+                K.counter(-7.1, 2.5, 1, 5.0, wood, M('#d6d1c6', 0.5));
+                for (const z of [1.3, 2.3]) { cyl(M('#222', 0.5), 0.3, 0.3, 0.06, -7.1, 1.4, z, g); const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 8), K.glowMat('#4aa8ff', 1.4)); fl.position.set(-7.1, 1.5, z); g.add(fl); }
+                box(steel, 0.9, 0.2, 1.2, -7.1, 1.34, 4.0, g); cyl(steel, 0.05, 0.05, 0.5, -7.5, 1.7, 4.0, g);
+                box(wood, 0.5, 0.12, 4.5, -7.5, 3.4, 2.5, g);
+                for (let i = 0; i < 5; i++) cyl(steel, 0.16, 0.14, 0.34 + (i % 2) * 0.1, -7.5, 3.63, 0.8 + i * 0.85, g, 10);
+                K.fridge(-7.1, 6.2, 1, M('#e4e7ec', 0.45));
+                spot(-5.2, 2.6, 'Cook a cup of chai', () => { P.heal(25, 0); return 'Fresh cutting chai on the stove. +25 health'; });
+
+                // dining + extras
+                K.table(-2.8, 3.0, 0, 2.2, 1.4, M('#a77a4f'), wood);
+                K.stool(-3.7, 4.2, wood); K.stool(-1.9, 4.2, wood);
+                K.plant(7.0, 6.3, 0.8);
+                K.fan(0, 4.75, -1);
+                K.light('#ffe0b0', 1.1, 24, 0, R.H - 0.9, 0);
+                R.camDist = 7;
+                return R;
+            },
+
+            /* ================= 2. PALM VIEW BUNGALOW — beams, dining hall, jhoola ================= */
+            buildBungalowInterior(idx) {
+                const P = this, R = this.newRoom(idx, 'palm-bungalow', 24, 20, 6.2), K = this.roomKit(R);
+                const { M, box, cyl, ball, spot } = K, g = R.group;
+                const floor = new THREE.MeshStandardMaterial({ map: this.tex.planks(this, '#a9794f', [6, 5]), roughness: 0.6 });
+                const dark = M('#5b3b26', 0.7);
+                K.shell(floor, M('#dff3e8'), M('#f4efe3'), dark);
+                for (const z of [-6, 0, 6]) box(dark, R.W, 0.35, 0.5, 0, R.H - 0.18, z, g);
+                const panel = M('#7a5232', 0.7);
+                box(panel, 23.6, 1.4, 0.06, 0, 0.7, -R.D / 2 + 0.26, g); box(panel, 0.06, 1.4, 19.4, -R.W / 2 + 0.26, 0.7, 0, g); box(panel, 0.06, 1.4, 19.4, R.W / 2 - 0.26, 0.7, 0, g);
+
+                // living room
+                const tv = K.tv(-11.0, -2, 1, 4.0, dark, this.tex.screen(this, '#10b981', '#2563eb'));
+                R.anim.push(t => { tv.scr.material.color.setHSL((t * 0.05) % 1, 0.3, 0.9); });
+                K.sofa(-5.4, -2, 3, 5.4, M('#c7773a'), M('#f3d9a4'));
+                K.coffee(-8.2, -2, 0, 1.4, 2.6, dark);
+                K.rug(-8, -2, 8, 5.5, this.tex.rug(this, '#1f7a7a', '#e9d8a6', '#f4a261'));
+                K.armchair(-7, -7.3, 0, M('#2f7a68')); K.armchair(-7, 3.3, 2, M('#2f7a68'));
+                K.shelf(-8.5, -9.2, 0, 4.0, 3.6, dark); K.shelf(-3.5, -9.2, 0, 3.0, 3.2, dark);
+
+                // bedroom corner
+                K.bed(5.2, -6.8, 0, 5.2, 6.4, dark, M('#f1f5f0', 1), M('#2f7a68', 1), M('#ffffff', 1));
+                for (const x of [2.0, 8.6]) { const bt = K.furn(x, -9.2, 0, 1.1, 1.1); box(dark, 1.1, 1.1, 1.1, 0, 0.55, 0, bt); cyl(M('#f3d9a4', 0.8), 0.2, 0.28, 0.5, x, 1.35, -9.2, g); }
+                K.ring(1.3, -5.4, '#22c55e', 1.0);
+                R.bed = { x: R.cx + 1.3, z: R.cz - 5.4 };
+
+                // pooja corner
+                K.col(10.6, -9.35, 1.8, 0.8, 0.05);
+                box(dark, 1.8, 1.0, 0.8, 10.6, 0.5, -9.35, g); box(M('#fff1c9', 0.6), 1.5, 1.7, 0.4, 10.6, 1.9, -9.55, g);
+                box(K.glowMat('#ff9a3d', 0.7), 1.2, 1.35, 0.1, 10.6, 1.9, -9.32, g);
+                const idol = ball(M('#d4a63a', 0.35, { metalness: 0.7 }), 0.22, 10.6, 1.6, -9.25, g);
+                const diya = ball(K.glowMat('#ffb347', 1.2), 0.1, 10.1, 1.1, -9.0, g);
+                R.anim.push(t => { diya.material.emissiveIntensity = 0.9 + Math.sin(t * 8) * 0.35; });
+                for (let i = 0; i < 7; i++) ball(M('#ff9f1c', 0.9), 0.12, 9.9 + i * 0.2, 2.9 + Math.sin(i) * 0.1, -9.2, g);
+                spot(9.5, -7.6, 'Offer a prayer', () => { P.heal(0, 20); return 'A moment of peace at the pooja corner. +20 stamina'; }, '#fbbf24');
+
+                // kitchen + fridge on the right wall
+                K.counter(11.0, -2, 3, 6, M('#5b3b26'), M('#e6e0d2', 0.5));
+                for (const z of [-3.2, -2.0]) cyl(M('#222', 0.5), 0.3, 0.3, 0.06, 11.0, 1.4, z, g);
+                K.fridge(11.0, 2.2, 3, M('#dfe3e8', 0.45));
+                spot(9.0, 2.0, 'Grab a snack from the fridge', () => { P.heal(30, 0); return 'Cold mango slices and leftover biryani. +30 health'; });
+
+                // dining hall
+                K.table(5.5, 3.2, 0, 4.8, 2.2, M('#8a5a3a'), dark);
+                for (const dx of [-1.6, 0, 1.6]) { K.chair(5.5 + dx, 1.5, 0, dark, M('#c7773a')); K.chair(5.5 + dx, 4.9, 2, dark, M('#c7773a')); }
+                cyl(M('#222', 0.5), 0.03, 0.03, 1.8, 5.5, R.H - 0.9, 3.2, g); cyl(K.glowMat('#ffd28a', 1.1), 0.7, 0.9, 0.35, 5.5, R.H - 1.95, 3.2, g);
+
+                // jhoola swing from a ceiling beam
+                const sw = new THREE.Group(); sw.position.set(-3, R.H - 0.35, 5.5); g.add(sw);
+                for (const x of [-1.05, 1.05]) for (const z of [-0.45, 0.45]) cyl(M('#8b8f98', 0.4, { metalness: 0.7 }), 0.03, 0.03, 3.6, x, -1.8, z, sw, 6);
+                box(M('#7a5232', 0.7), 2.4, 0.2, 1.1, 0, -3.5, 0, sw); box(M('#c7773a', 1), 2.2, 0.25, 0.9, 0, -3.3, 0, sw); box(M('#7a5232', 0.7), 2.4, 1.1, 0.14, 0, -2.8, -0.5, sw);
+                R.anim.push(t => { sw.rotation.x = Math.sin(t * 1.1) * 0.08; });
+                K.col(-3, 5.5, 2.4, 1.2, 0.05);
+                spot(-3, 3.4, 'Rest on the jhoola', () => { P.heal(10, 25); return 'You sway gently on the jhoola. +10 health, +25 stamina'; });
+
+                // windows & plants
+                K.windowOn(-R.W / 2 + 0.3, 3.6, 5, 1, 3.2, 2.2, null, dark); K.windowOn(R.W / 2 - 0.3, 3.8, -2, 3, 3.4, 2.2, null, dark); K.windowOn(0.3, 3.8, -R.D / 2 + 0.3, 0, 2.4, 2.0, null, dark);
+                K.plant(-10.8, 8.2, 1.1); K.plant(10.8, 8.2, 1.1); K.plant(-1.8, -9.2, 0.9);
+                K.light('#ffe6c0', 1.15, 42, 0, R.H - 1, 0); K.light('#ffd28a', 0.55, 14, -5.4, 3.2, -2);
+                R.camDist = 9;
+                return R;
+            },
+
+            /* ================= 3. HARBOUR VILLA — sea view, aquarium, island kitchen ================= */
+            buildVillaInterior(idx) {
+                const P = this, R = this.newRoom(idx, 'harbour-villa', 26, 22, 7.6), K = this.roomKit(R);
+                const { M, box, cyl, ball, spot } = K, g = R.group;
+                const floor = new THREE.MeshStandardMaterial({ map: this.tex.planks(this, '#d7b98f', [6, 5]), roughness: 0.4 });
+                const trim = M('#e6e9ee', 0.6), navy = M('#14325c', 0.8), white = M('#f4f6f8', 0.6);
+                K.shell(floor, M('#f5f7fa', 0.8), M('#ffffff', 0.9), trim);
+                box(M('#62b6e8', 0.7), 3.0, R.H, 0.05, -9.3, R.H / 2, -R.D / 2 + 0.26, g); box(M('#62b6e8', 0.7), 3.0, R.H, 0.05, 9.3, R.H / 2, -R.D / 2 + 0.26, g);
+
+                // sea-view window
+                K.windowOn(0, 4.2, -R.D / 2 + 0.3, 0, 13, 4.6, this.tex.seaView(this), white);
+                K.windowOn(-R.W / 2 + 0.3, 4.4, 6, 1, 3.4, 2.6, this.tex.seaView(this), white);
+
+                // aquarium on the left wall
+                const aq = K.furn(-12.0, -4.0, 1, 5.4, 1.0);
+                box(M('#6a4a30', 0.6), 5.4, 1.0, 0.9, 0, 0.5, 0, aq);
+                box(new THREE.MeshStandardMaterial({ color: '#6ed7ee', transparent: true, opacity: 0.38, emissive: '#1d8fb0', emissiveIntensity: 0.7, roughness: 0.1 }), 5.2, 2.2, 0.8, 0, 2.1, 0, aq);
+                box(M('#e3cf9a', 1), 5.1, 0.15, 0.75, 0, 1.08, 0, aq);
+                const fish = [];
+                ['#ff8a1f', '#ffd23f', '#ff4f7a', '#7be0ff'].forEach((c, i) => { const f = box(K.glowMat(c, 0.8), 0.4, 0.2, 0.12, 0, 1.8 + i * 0.3, (i - 1.5) * 0.14, aq); fish.push(f); });
+                R.anim.push(t => fish.forEach((f, i) => { f.position.x = Math.sin(t * (0.6 + i * 0.17) + i * 1.7) * 2.2; f.rotation.y = Math.cos(t * (0.6 + i * 0.17) + i * 1.7) > 0 ? 0 : Math.PI; }));
+                spot(-9.7, -4.0, 'Watch the fish', () => { P.heal(0, 30); return 'The fish swim lazy circles. +30 stamina'; });
+
+                // living area facing the sea
+                K.sofa(0, -4.0, 2, 7.0, navy, M('#ffffff', 1));
+                K.armchair(-4.6, -7.0, 1, navy); K.armchair(4.0, -7.2, 3, navy);
+                K.coffee(0, -6.8, 0, 2.4, 1.4, white);
+                K.rug(0, -6.2, 9, 5.5, this.tex.rug(this, '#14325c', '#e8eef7', '#62b6e8'));
+
+                // king bed + nautical wall decor
+                K.bed(9.4, -7.5, 0, 6.0, 6.6, M('#c9ced6', 0.5), M('#fafcff', 1), navy, M('#ffffff', 1));
+                const bt = K.furn(5.1, -10.1, 0, 1.1, 1.1); box(white, 1.1, 1.1, 1.1, 0, 0.55, 0, bt); cyl(K.glowMat('#ffe2a8', 0.8), 0.2, 0.28, 0.5, 5.1, 1.35, -10.1, g);
+                K.ring(4.9, -5.0, '#22c55e', 1.0);
+                R.bed = { x: R.cx + 4.9, z: R.cz - 5.0 };
+                const wheel = new THREE.Group(); wheel.position.set(9.4, 4.8, -R.D / 2 + 0.35); g.add(wheel);
+                const wood = M('#7a4f2a', 0.6); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 24), wood); wheel.add(rim);
+                for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.08), wood); sp.rotation.z = i * Math.PI / 4; wheel.add(sp); }
+                ball(M('#c9a24a', 0.3, { metalness: 0.7 }), 0.18, 9.4, 4.8, -R.D / 2 + 0.4, g);
+                const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.18, 10, 24), M('#e11d48', 0.7)); buoy.position.set(R.W / 2 - 0.4, 4.4, -6.5); buoy.rotation.y = Math.PI / 2; g.add(buoy);
+
+                // island kitchen
+                K.counter(5.0, 3.2, 0, 6.0, white, M('#27323f', 0.3, { metalness: 0.3 }));
+                for (const x of [3.0, 5.0, 7.0]) K.stool(x, 4.6, M('#14325c', 0.7));
+                K.counter(12.0, 2.0, 3, 8.0, white, M('#27323f', 0.3));
+                K.fridge(12.0, 8.6, 3, M('#dfe3e8', 0.4));
+                spot(9.6, 2.0, 'Mix a fresh lime soda', () => { P.heal(25, 25); return 'Ice-cold lime soda by the sea. +25 health, +25 stamina'; });
+
+                // dining + telescope + plants
+                K.table(-6.5, 5.8, 0, 5.0, 2.2, white, M('#c9ced6', 0.4));
+                for (const dx of [-1.6, 0, 1.6]) { K.chair(-6.5 + dx, 4.1, 0, M('#14325c', 0.7)); K.chair(-6.5 + dx, 7.5, 2, M('#14325c', 0.7)); }
+                const tele = K.furn(-9.5, -8.8, 0, 1.2, 1.2);
+                for (let i = 0; i < 3; i++) { const a = i * 2.094, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), M('#444', 0.5, { metalness: 0.5 })); leg.position.set(Math.cos(a) * 0.4, 1.2, Math.sin(a) * 0.4); leg.rotation.z = -Math.cos(a) * 0.2; leg.rotation.x = Math.sin(a) * 0.2; tele.add(leg); }
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.8, 10), M('#c9a24a', 0.3, { metalness: 0.8 })); tube.position.set(0, 2.5, -0.2); tube.rotation.x = Math.PI / 2 - 0.35; tele.add(tube);
+                spot(-7.8, -8.2, 'Look through the telescope', () => { P.heal(0, 20); return 'A fishing boat and the Gateway in the distance. +20 stamina'; });
+                K.plant(-12.0, 8.5, 1.2); K.plant(12.0, -9.6, 1.1);
+                K.light('#fff3e0', 1.3, 46, 0, R.H - 1.2, 0); K.light('#6ed7ee', 0.6, 16, -11, 2.5, -4);
+                R.camDist = 10;
+                return R;
+            },
+
+            /* ================= 4. SKYLINE ESTATE — marble hall, piano, bar, fireplace ================= */
+            buildEstateInterior(idx) {
+                const P = this, R = this.newRoom(idx, 'skyline-estate', 30, 24, 8.6), K = this.roomKit(R);
+                const { M, box, cyl, ball, spot } = K, g = R.group;
+                const floor = new THREE.MeshStandardMaterial({ map: this.tex.marble(this, [6, 5]), roughness: 0.18, metalness: 0.1 });
+                const gold = M('#c9a24a', 0.3, { metalness: 0.8 });
+                K.shell(floor, M('#23202c', 0.8), M('#14121a', 0.9), gold, 4.0);
+                const led = K.glowMat('#c084fc', 1.1);
+                box(led, R.W - 1, 0.12, 0.12, 0, R.H - 0.3, -R.D / 2 + 0.4, g); box(led, 0.12, 0.12, R.D - 1, -R.W / 2 + 0.4, R.H - 0.3, 0, g); box(led, 0.12, 0.12, R.D - 1, R.W / 2 - 0.4, R.H - 0.3, 0, g);
+                for (const x of [-R.W / 2 + 0.4, R.W / 2 - 0.4]) box(led, 0.1, R.H - 0.8, 0.1, x, R.H / 2, -R.D / 2 + 0.4, g);
+
+                // chandelier
+                const ch = new THREE.Group(); ch.position.set(0, R.H - 2.4, -2); g.add(ch);
+                cyl(gold, 0.05, 0.05, 2.4, 0, 1.2, 0, ch);
+                [1.5, 1.05, 0.6].forEach((r, i) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 8, 28), gold); t.rotation.x = Math.PI / 2; t.position.y = -i * 0.45; ch.add(t); for (let b = 0; b < 8 + i * 2; b++) { const a = b / (8 + i * 2) * Math.PI * 2; ball(K.glowMat('#fff0c8', 1.6), 0.09, Math.cos(a) * r, -i * 0.45 + 0.12, Math.sin(a) * r, ch); } });
+                R.anim.push(t => { ch.rotation.y = t * 0.15; });
+                K.light('#ffe4b0', 1.5, 60, 0, R.H - 2.5, -2);
+
+                // TV wall + sofas + rug
+                const tv = K.tv(0, -11.0, 0, 9.0, M('#15131b', 0.4), this.tex.screen(this, '#7c3aed', '#ec4899'));
+                R.anim.push(t => { tv.scr.material.color.setHSL((t * 0.05) % 1, 0.35, 0.9); });
+                K.sofa(0, -3.8, 2, 8.0, M('#6d28d9', 0.9), M('#a78bfa', 1));
+                K.sofa(-6.0, -6.8, 1, 4.6, M('#6d28d9', 0.9), M('#a78bfa', 1));
+                K.coffee(0, -6.8, 0, 3.4, 1.6, new THREE.MeshStandardMaterial({ color: '#b9c8ff', transparent: true, opacity: 0.45, roughness: 0.1 }));
+                K.rug(0, -6.3, 10, 6, this.tex.rug(this, '#2a1a4a', '#c9a24a', '#c084fc'));
+                K.art(-6.8, 4.4, -R.D / 2 + 0.3, 0, 2.6, 1.8, this.tex.art(this, '#7c3aed', '#ec4899')); K.art(6.8, 4.4, -R.D / 2 + 0.3, 0, 2.6, 1.8, this.tex.art(this, '#f59e0b', '#ef4444'));
+                K.windowOn(-R.W / 2 + 0.3, 4.8, 3.5, 1, 6, 5.4, this.tex.skyline(this), gold);
+                K.windowOn(-11.2, 4.6, -R.D / 2 + 0.3, 0, 3.6, 4.4, this.tex.skyline(this), gold);
+
+                // fireplace on the left wall
+                const fx = -R.W / 2 + 1.0;
+                K.col(fx, -0.3, 1.6, 5.4, 0.05);
+                box(M('#3b3846', 0.8), 1.5, 3.6, 5.2, fx, 1.8, -0.3, g); box(gold, 1.7, 0.18, 5.5, fx, 3.7, -0.3, g); box(M('#0a0a0e', 0.9), 0.3, 1.7, 2.6, fx + 0.66, 1.0, -0.3, g);
+                const flames = [0, 1, 2].map(i => { const f = box(K.glowMat(i === 1 ? '#ffd23f' : '#ff7a2a', 1.6), 0.1, 0.8 - i * 0.15, 0.5, fx + 0.8, 0.9, -1.0 + i * 0.7, g); return f; });
+                R.anim.push(t => flames.forEach((f, i) => { f.scale.y = 0.8 + Math.abs(Math.sin(t * (6 + i * 2.3))) * 0.6; f.material.emissiveIntensity = 1.2 + Math.sin(t * 11 + i) * 0.5; }));
+                K.light('#ff7a2a', 0.9, 18, fx + 2, 1.4, -0.3);
+                spot(fx + 2.6, -0.3, 'Warm up by the fireplace', () => { P.heal(15, 15); return 'The fire crackles. +15 health, +15 stamina'; }, '#fb923c');
+
+                // dining
+                K.table(-3.5, 1.2, 0, 6.6, 2.2, new THREE.MeshStandardMaterial({ color: '#cfd8ff', transparent: true, opacity: 0.5, roughness: 0.1 }), gold);
+                for (const dx of [-2.2, 0, 2.2]) { K.chair(-3.5 + dx, -0.5, 0, M('#14121a', 0.6), M('#6d28d9', 0.9)); K.chair(-3.5 + dx, 2.9, 2, M('#14121a', 0.6), M('#6d28d9', 0.9)); }
+
+                // grand piano
+                const pf = K.furn(-9.5, 6.2, 0, 3.8, 2.4);
+                const black = M('#08080c', 0.2, { metalness: 0.4 });
+                box(black, 3.6, 0.5, 2.3, 0, 1.4, 0, pf); box(M('#fafafa', 0.5), 3.0, 0.08, 0.5, 0, 1.2, 1.0, pf);
+                const lid = box(black, 3.6, 0.08, 2.2, 0, 2.05, -0.1, pf); lid.rotation.z = 0.38; lid.position.x = -0.1;
+                for (const [x, z] of [[-1.6, -0.9], [1.6, -0.9], [0, 1.0]]) box(black, 0.15, 1.2, 0.15, x, 0.6, z, pf);
+                cyl(M('#6d28d9', 0.8), 0.45, 0.45, 0.3, -9.5, 0.8, 8.1, g); cyl(black, 0.06, 0.06, 0.6, -9.5, 0.4, 8.1, g);
+                spot(-6.0, 7.0, 'Play the grand piano', () => {
+                    [523, 659, 784, 1047, 784, 659, 880, 1047].forEach((f, i) => setTimeout(() => SoundEngine.playTone(f, 0.45, 'sine', 0.08), i * 260));
+                    P.heal(0, 10); return 'You play a little Raag-inspired melody. +10 stamina';
+                }, '#e879f9');
+
+                // home bar on the right wall
+                K.counter(13.2, 4.5, 3, 9.0, M('#1a1722', 0.5), gold);
+                const bar = [0, 1, 2, 3, 4, 5].map(i => box(K.glowMat(['#ff4fa3', '#22d3ee', '#fbbf24', '#a78bfa', '#4ade80', '#fb7185'][i], 1.0), 0.3, 0.9, 0.3, R.W / 2 - 0.6, 3.0 + (i % 2) * 0.1, 1.0 + i * 1.3, g));
+                box(M('#14121a', 0.5), 0.2, 0.15, 9, R.W / 2 - 0.5, 2.4, 4.5, g);
+                R.anim.push(t => bar.forEach((b, i) => { b.material.emissiveIntensity = 0.9 + Math.sin(t * 2 + i) * 0.35; }));
+                K.light('#ff4fa3', 0.8, 18, 13.5, 3.6, 4.5);
+                for (let i = 0; i < 4; i++) K.stool(11.2, 1.5 + i * 2.0, M('#6d28d9', 0.7));
+                spot(9.9, 4.5, 'Order a mocktail at the bar', () => { P.heal(40, 30); return 'A chilled virgin mojito. +40 health, +30 stamina'; }, '#ff4fa3');
+
+                // canopy bed
+                const bed = K.bed(11.4, -8.4, 0, 6.2, 6.4, M('#2a2433', 0.5), M('#f3eefc', 1), M('#6d28d9', 1), M('#ffffff', 1));
+                for (const [x, z] of [[-3.0, -3.1], [3.0, -3.1], [-3.0, 3.1], [3.0, 3.1]]) cyl(gold, 0.09, 0.09, 5.4, x, 2.7, z, bed, 8);
+                box(new THREE.MeshStandardMaterial({ color: '#a78bfa', transparent: true, opacity: 0.28, roughness: 1, side: THREE.DoubleSide }), 6.4, 0.06, 6.6, 0, 5.4, 0, bed);
+                K.ring(7.0, -7.0, '#22c55e', 1.0);
+                R.bed = { x: R.cx + 7.0, z: R.cz - 7.0 };
+                K.plant(-14.0, -10.2, 1.3); K.plant(-13.5, 10.0, 1.2); K.plant(13.8, 10.2, 1.2);
+                R.camDist = 11;
+                return R;
+            },
+
             buildInterior(scene) {
-                // A furnished, enclosed shared interior space used by every owned house.
-                // It is kept far outside the playable city and only shown while the player is home.
-                const room = new THREE.Group();
-                const mats = {
-                    floor: new THREE.MeshStandardMaterial({ color: '#8b684e', roughness: 0.92 }),
-                    wall: new THREE.MeshStandardMaterial({ color: '#e8d8c3', roughness: 0.9 }),
-                    trim: new THREE.MeshStandardMaterial({ color: '#6b3f32', roughness: 0.82 }),
-                    wood: new THREE.MeshStandardMaterial({ color: '#70452f', roughness: 0.78 }),
-                    fabric: new THREE.MeshStandardMaterial({ color: '#b94e78', roughness: 1 }),
-                    cushion: new THREE.MeshStandardMaterial({ color: '#e8a65c', roughness: 1 }),
-                    bedding: new THREE.MeshStandardMaterial({ color: '#e9efff', roughness: 1 }),
-                    dark: new THREE.MeshStandardMaterial({ color: '#241b2e', roughness: 0.72 }),
-                    glass: new THREE.MeshStandardMaterial({ color: '#6ed7ee', emissive: '#17465a', emissiveIntensity: 0.25, roughness: 0.2 }),
-                    green: new THREE.MeshStandardMaterial({ color: '#26834a', roughness: 1 })
-                };
-                const box = (w, h, d, mat, x, y, z, target = room) => {
-                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-                    mesh.position.set(x, y, z);
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
-                    target.add(mesh);
-                    return mesh;
-                };
-                const cylinder = (rTop, rBottom, h, mat, x, y, z) => {
-                    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, 12), mat);
-                    mesh.position.set(x, y, z);
-                    mesh.castShadow = true;
-                    room.add(mesh);
-                    return mesh;
-                };
+                const builders = [
+                    ['starter-home', 'buildStarterInterior'], ['palm-bungalow', 'buildBungalowInterior'],
+                    ['harbour-villa', 'buildVillaInterior'], ['skyline-estate', 'buildEstateInterior']
+                ];
+                builders.forEach(([id, fn], i) => {
+                    try {
+                        const R = this[fn](i);
+                        scene.add(R.group);
+                        this.interiors[id] = R;
+                    } catch (err) { console.error('Interior failed for', id, err); }
+                });
+            },
 
-                // Floor, walls and ceiling.
-                box(22, 0.35, 22, mats.floor, 0, -0.2, 0);
-                box(22, 7.2, 0.45, mats.wall, 0, 3.5, -10.9);
-                box(0.45, 7.2, 22, mats.wall, -10.9, 3.5, 0);
-                box(0.45, 7.2, 22, mats.wall, 10.9, 3.5, 0);
-                box(8.9, 7.2, 0.45, mats.wall, -6.55, 3.5, 10.9);
-                box(8.9, 7.2, 0.45, mats.wall, 6.55, 3.5, 10.9);
-                box(4.2, 7.2, 0.45, mats.wall, 0, 3.5, 10.9);
-                box(22, 0.4, 22, mats.wall, 0, 7.25, 0);
-                box(22, 0.16, 0.35, mats.trim, 0, 0.12, -10.55);
+            /* ================= exterior toolkit ================= */
+            extKit(group, L, buildings) {
+                const B = this.unitBox || (this.unitBox = new THREE.BoxGeometry(1, 1, 1));
+                const M = (color, rough = 0.85, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough }, extra || {}));
+                const box = (m, w, h, d, x, y, z, parent = group) => { const o = new THREE.Mesh(B, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+                const cyl = (m, rt, rb, h, x, y, z, parent = group, seg = 12) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+                const ball = (m, r, x, y, z, parent = group) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+                const solid = (x, z, w, d, pad = 0.4) => buildings.push({ minX: L.x + x - w / 2 - pad, maxX: L.x + x + w / 2 + pad, minZ: L.z + z - d / 2 - pad, maxZ: L.z + z + d / 2 + pad });
+                const glow = (color, i = 1) => M(color, 0.4, { emissive: color, emissiveIntensity: i });
+                const plane = (color, w, d, y = 0.02, x = 0, z = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M(color, 0.95)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; group.add(m); return m; };
+                const HALF = 9.3;
+                const pillar = (x, z, h, mat, capMat, lampColor) => {
+                    box(mat, 0.8, h, 0.8, x, h / 2, z); box(capMat, 1.0, 0.18, 1.0, x, h + 0.09, z);
+                    if (lampColor) ball(glow(lampColor, 1.4), 0.22, x, h + 0.38, z);
+                    solid(x, z, 0.8, 0.8, 0.05);
+                };
+                // fence around the lot with a gate gap on the road side
+                const fence = (kind, gateX, gateW, mats) => {
+                    const segs = [
+                        [-HALF, -HALF, HALF, -HALF], [-HALF, -HALF, -HALF, HALF], [HALF, -HALF, HALF, HALF],
+                        [-HALF, HALF, gateX - gateW / 2, HALF], [gateX + gateW / 2, HALF, HALF, HALF]
+                    ];
+                    for (const [ax, az, bx, bz] of segs) {
+                        const len = Math.hypot(bx - ax, bz - az); if (len < 0.2) continue;
+                        const cx = (ax + bx) / 2, cz = (az + bz) / 2, alongX = Math.abs(bx - ax) > Math.abs(bz - az);
+                        const th = kind === 'hedge' ? 0.9 : kind === 'wall' ? 0.55 : kind === 'picket' ? 0.14 : 0.35;
+                        solid(cx, cz, alongX ? len : th, alongX ? th : len, 0.05);
+                        if (kind === 'brick' || kind === 'wall') {
+                            const h = kind === 'wall' ? 2.3 : 1.05;
+                            box(mats.body, alongX ? len : th, h, alongX ? th : len, cx, h / 2, cz);
+                            box(mats.cap, alongX ? len + 0.08 : th + 0.14, 0.14, alongX ? th + 0.14 : len + 0.08, cx, h + 0.07, cz);
+                        } else if (kind === 'hedge') {
+                            box(mats.body, alongX ? len : th, 1.25, alongX ? th : len, cx, 0.62, cz);
+                            for (let i = 0; i < len / 1.4; i++) ball(mats.body, 0.55, alongX ? ax + 0.7 + i * 1.4 : cx, 1.3, alongX ? cz : az + 0.7 + i * 1.4);
+                        } else {
+                            for (const y of [0.35, 0.75]) box(mats.body, alongX ? len : 0.08, 0.08, alongX ? 0.08 : len, cx, y, cz);
+                            const n = Math.floor(len / 0.5);
+                            for (let i = 0; i <= n; i++) {
+                                const t = -len / 2 + (len / n) * i;
+                                box(mats.body, 0.1, 0.95, 0.05, alongX ? cx + t : cx, 0.5, alongX ? cz : cz + t);
+                            }
+                        }
+                    }
+                };
+                return { M, box, cyl, ball, solid, glow, plane, fence, pillar, HALF, group, L };
+            },
 
-                // Main entrance door, door frame and a welcome mat.
-                box(3.45, 5.6, 0.25, mats.wood, 0, 2.8, 10.62);
-                box(3.8, 0.24, 0.35, mats.trim, 0, 5.7, 10.5);
-                box(3.8, 0.24, 0.35, mats.trim, 0, 0.12, 10.5);
-                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.75, roughness: 0.25 }));
-                knob.position.set(1.15, 2.65, 10.42);
-                room.add(knob);
-                box(3.6, 0.06, 1.35, mats.fabric, 0, 0.02, 8.9);
+            neem(K, x, z, s = 1) {
+                const { M, cyl, ball } = K;
+                cyl(M('#6b4a35', 0.9), 0.22 * s, 0.32 * s, 2.6 * s, x, 1.3 * s, z, K.group, 8);
+                ball(M('#3a9a4a', 1), 1.5 * s, x, 3.5 * s, z); ball(M('#2f8a3c', 1), 1.1 * s, x + 0.9 * s, 3.1 * s, z + 0.4 * s); ball(M('#4aaa55', 1), 1.0 * s, x - 0.8 * s, 3.2 * s, z - 0.3 * s);
+                K.solid(x, z, 0.6, 0.6, 0.05);
+            },
+            palm(K, x, z) {
+                try { World.buildPalmTree(K.L.x + x, K.L.z + z); K.solid(x, z, 0.6, 0.6, 0.05); } catch (e) { this.neem(K, x, z, 0.9); }
+            },
+            pot(K, x, z, flower = '#ff6fa5') {
+                const { M, cyl, ball } = K;
+                cyl(M('#b5523b', 0.9), 0.32, 0.24, 0.45, x, 0.22, z, K.group, 10); ball(M('#3a9a4a', 1), 0.3, x, 0.62, z); ball(M(flower, 0.8), 0.14, x + 0.1, 0.86, z + 0.05);
+            },
 
-                // Windows with wooden frames.
-                for (const wx of [-10.62, 10.62]) {
-                    box(0.16, 2.3, 4.0, mats.trim, wx, 4.0, -4.7);
-                    box(0.1, 1.95, 3.65, mats.glass, wx + (wx < 0 ? 0.1 : -0.1), 4.0, -4.7);
-                    box(0.22, 0.12, 4.2, mats.trim, wx, 2.85, -4.7);
-                    box(0.22, 0.12, 4.2, mats.trim, wx, 5.15, -4.7);
+            /* ================= exteriors ================= */
+            buildStarterExterior(K) {
+                const { M, box, cyl, ball, solid, glow, plane, fence, pillar } = K;
+                plane('#c7b299', 18.6, 18.6);
+                const zc = -3.3, w = 10, d = 8.6;
+                const orange = M('#f4a261', 0.9), cream = M('#fbe8cf', 0.9), tile = M('#b5523b', 0.8), brown = M('#8a4b2d', 0.85), blue = M('#2a6f97', 0.8), glass = M('#9fd8ff', 0.2, { emissive: '#4a8fb8', emissiveIntensity: 0.4 });
+                box(brown, w + 0.4, 0.4, d + 0.3, 0, 0.2, zc); box(orange, w, 3.2, d, 0, 2.0, zc); box(cream, w + 0.3, 3.0, d + 0.3, 0, 5.1, zc);
+                box(brown, w + 0.45, 0.14, d + 0.45, 0, 3.6, zc);
+                // gable tile roof
+                const a = 0.5, run = d / 2 + 0.6, len = run / Math.cos(a), yb = 6.6;
+                for (const s of [1, -1]) { const p = box(tile, w + 1.0, 0.25, len, 0, yb + run / 2 * Math.tan(a), zc + s * run / 2); p.rotation.x = s * a; }
+                for (const sx of [-1, 1]) {
+                    const shape = new THREE.Shape(); shape.moveTo(-run, 0); shape.lineTo(run, 0); shape.lineTo(0, run * Math.tan(a)); shape.closePath();
+                    const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: false }), cream);
+                    gable.rotation.y = Math.PI / 2; gable.position.set(sx * (w / 2 + 0.05) - 0.1, yb - 0.02, zc); gable.castShadow = true; K.group.add(gable);
                 }
+                box(M('#8f8a80', 0.9), 0.9, 2.4, 0.9, 3.4, yb + 1.5, zc - 1.2);
+                // front: door, windows, shutters, AC
+                const fz = zc + d / 2;
+                box(brown, 1.6, 2.5, 0.2, 2.6, 1.4, fz + 0.08); box(blue, 1.2, 2.2, 0.14, 2.6, 1.3, fz + 0.18); ball(M('#facc15', 0.3, { metalness: 0.8 }), 0.07, 2.2, 1.3, fz + 0.3);
+                box(brown, 2.0, 1.6, 0.18, -2.6, 2.1, fz + 0.08); box(glass, 1.7, 1.3, 0.1, -2.6, 2.1, fz + 0.16);
+                for (const x of [-3.9, -1.3]) box(blue, 0.45, 1.5, 0.08, x, 2.1, fz + 0.2);
+                box(brown, 1.9, 1.5, 0.18, -3.4, 5.1, fz + 0.2); box(glass, 1.6, 1.2, 0.1, -3.4, 5.1, fz + 0.28);
+                box(M('#cfd2d8', 0.5), 1.1, 0.8, 0.6, 3.6, 5.3, fz + 0.4); box(M('#3b3f46', 0.6), 0.8, 0.5, 0.05, 3.6, 5.3, fz + 0.72);
+                // balcony with railing and laundry
+                box(brown, 4.6, 0.22, 1.5, 0.3, 3.55, fz + 0.75); box(glass, 1.6, 2.0, 0.1, 0.3, 5.0, fz + 0.12);
+                for (let i = 0; i < 9; i++) box(M('#3b3f46', 0.5), 0.06, 0.95, 0.06, -1.9 + i * 0.55, 4.1, fz + 1.45);
+                box(M('#3b3f46', 0.5), 4.6, 0.07, 0.07, 0.3, 4.6, fz + 1.45);
+                box(M('#6b4a35', 0.8), 4.0, 0.03, 0.03, 0.3, 5.9, fz + 1.1);
+                ['#e11d48', '#fde047', '#38bdf8', '#a3e635', '#f97316'].forEach((c, i) => box(M(c, 1), 0.5, 0.75, 0.03, -1.3 + i * 0.75, 5.5, fz + 1.1));
+                box(brown, 2.6, 0.3, 1.2, 2.6, 0.15, fz + 0.6);
+                // yard: scooter, pots, tulsi, neem
+                const sc = new THREE.Group(); sc.position.set(-5.4, 0, 5.4); sc.rotation.y = 0.5; K.group.add(sc);
+                box(M('#d63a3a', 0.4), 0.55, 0.5, 1.7, 0, 0.7, 0, sc); box(M('#222', 0.7), 0.5, 0.15, 0.7, 0, 1.0, -0.2, sc); box(M('#d63a3a', 0.4), 0.5, 0.9, 0.2, 0, 1.0, 0.7, sc); box(M('#222', 0.5), 0.9, 0.06, 0.06, 0, 1.55, 0.7, sc);
+                for (const z of [-0.65, 0.7]) { const wh = cyl(M('#1c1c20', 0.8), 0.28, 0.28, 0.16, 0, 0.28, z, sc, 12); wh.rotation.z = Math.PI / 2; }
+                solid(-5.4, 5.4, 1.2, 2.0, 0.1);
+                [-4.5, -1.2, 0.6, 4.6].forEach((x, i) => this.pot(K, x, fz + 1.5 + (i % 2) * 0.3, ['#ff6fa5', '#fbbf24', '#f87171', '#a78bfa'][i]));
+                box(brown, 1.2, 0.8, 1.2, -6.4, 0.4, 1.8); ball(M('#2f8a3c', 1), 0.55, -6.4, 1.1, 1.8); solid(-6.4, 1.8, 1.2, 1.2, 0.05);
+                this.neem(K, 6.4, 4.4, 1.0);
+                solid(0, zc, w + 0.3, d + 0.3, 0.4);
+                // brick fence + gate pillars
+                const bm = { body: M('#b5651d', 0.9), cap: M('#e0b080', 0.8) };
+                fence('brick', 2.6, 3.4, bm);
+                pillar(0.8, K.HALF, 1.7, M('#b5651d', 0.9), M('#e0b080', 0.8), '#ffd28a'); pillar(4.4, K.HALF, 1.7, M('#b5651d', 0.9), M('#e0b080', 0.8), '#ffd28a');
+                return { doorLX: 2.6, doorLZ: fz + 1.9, gateX: 2.6, sign: { x: 6.6, y: 1.55, z: K.HALF + 0.22, ry: 0 } };
+            },
 
-                // Living room: sofa, cushions, rug and coffee table.
-                box(5.8, 0.7, 1.8, mats.fabric, -5.9, 0.65, -4.3);
-                box(5.8, 1.45, 0.42, mats.fabric, -5.9, 1.35, -5.0);
-                for (const x of [-7.7, -5.9, -4.1]) box(1.2, 0.42, 0.95, mats.cushion, x, 1.2, -4.1);
-                box(7.2, 0.08, 4.6, new THREE.MeshStandardMaterial({ color: '#684b83', roughness: 1 }), -1.0, 0.035, -2.8);
-                box(3.0, 0.35, 1.8, mats.wood, -0.6, 0.58, -1.0);
-                for (const x of [-1.75, 0.55]) for (const z of [-1.62, -0.38]) cylinder(0.09, 0.09, 0.95, mats.dark, x, 0.22, z);
-                box(3.0, 1.8, 0.25, mats.dark, -0.7, 2.0, -10.45);
-                box(2.65, 1.42, 0.12, mats.glass, -0.7, 2.0, -10.28);
-
-                // Bedroom: double bed, mattress, blanket and pillows.
-                box(5.2, 0.65, 3.5, mats.wood, 6.2, 0.48, -2.8);
-                box(4.9, 0.38, 3.25, mats.bedding, 6.2, 0.92, -2.8);
-                box(2.15, 0.16, 2.0, mats.fabric, 7.15, 1.16, -2.1);
-                box(1.4, 0.22, 1.0, mats.bedding, 5.0, 1.18, -3.45);
-                box(1.4, 0.22, 1.0, mats.bedding, 7.0, 1.18, -3.45);
-                box(5.5, 0.18, 0.35, mats.trim, 6.2, 1.35, -4.55);
-                // Bedside cabinet and lamp.
-                box(1.25, 1.1, 1.2, mats.wood, 9.0, 0.55, -5.8);
-                cylinder(0.22, 0.28, 0.58, mats.cushion, 9.0, 1.35, -5.8);
-                const lampGlow = new THREE.PointLight('#ffd28a', 0.7, 13, 2);
-                lampGlow.position.set(9.0, 2.0, -5.8);
-                room.add(lampGlow);
-
-                // Compact kitchen and fridge.
-                box(5.6, 1.2, 1.35, mats.wood, -6.6, 0.65, 5.2);
-                box(5.75, 0.16, 1.5, mats.dark, -6.6, 1.34, 5.2);
-                box(1.75, 3.6, 1.7, mats.bedding, -9.0, 1.8, 8.0);
-                box(0.8, 0.2, 0.8, mats.dark, -4.8, 1.55, 5.2);
-                cylinder(0.2, 0.2, 0.12, mats.dark, -4.8, 1.72, 5.2);
-                // Indoor plant for a lived-in feel.
-                cylinder(0.65, 0.48, 0.75, mats.wood, 8.6, 0.38, 7.0);
-                for (let i = 0; i < 5; i++) {
-                    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.7, 7), mats.green);
-                    leaf.position.set(8.6 + Math.cos(i * 1.25) * 0.35, 1.55, 7.0 + Math.sin(i * 1.25) * 0.35);
-                    leaf.rotation.z = Math.cos(i * 1.25) * 0.28;
-                    room.add(leaf);
+            buildBungalowExterior(K) {
+                const { M, box, cyl, ball, solid, plane, fence } = K;
+                plane('#5db05a', 18.6, 18.6);
+                const zc = -4.4, w = 15, d = 8.2, h = 3.7, fz = zc + d / 2;
+                const cream = M('#f6ecd9', 0.9), mint = M('#55c69b', 0.8), terra = M('#b5523b', 0.8), woodM = M('#6b3f2a', 0.8), white = M('#ffffff', 0.7), glass = M('#9fd8ff', 0.2, { emissive: '#4a8fb8', emissiveIntensity: 0.35 });
+                box(M('#b8a58a', 0.9), w + 0.5, 0.45, d + 0.5, 0, 0.22, zc); box(cream, w, h, d, 0, h / 2 + 0.35, zc); box(mint, w + 0.08, 1.0, d + 0.08, 0, 0.9, zc);
+                // hip roof
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), terra);
+                roof.rotation.y = Math.PI / 4; roof.scale.set((w / 2 + 0.9) / 0.7071, 2.7, (d / 2 + 0.9) / 0.7071); roof.position.set(0, h + 0.35 + 1.35, zc); roof.castShadow = true; K.group.add(roof);
+                box(M('#8f8a80', 0.9), 1.0, 2.2, 1.0, 4.6, h + 1.9, zc - 1.6);
+                // verandah
+                box(M('#cdbd9d', 0.9), 10.6, 0.3, 2.9, 0, 0.15, fz + 1.45); box(terra, 11.2, 0.25, 3.3, 0, 3.55, fz + 1.65);
+                for (const x of [-4.6, -1.6, 1.6, 4.6]) cyl(white, 0.2, 0.22, 3.3, x, 1.8, fz + 2.7, K.group, 10);
+                box(white, 10.8, 0.28, 0.3, 0, 3.35, fz + 2.8);
+                // double door + windows with shutters and flower boxes
+                box(woodM, 2.2, 2.9, 0.2, 0, 1.8, fz + 0.1); box(woodM, 1.0, 2.6, 0.14, -0.55, 1.7, fz + 0.2); box(woodM, 1.0, 2.6, 0.14, 0.55, 1.7, fz + 0.2);
+                box(glass, 0.6, 1.0, 0.05, -0.55, 2.3, fz + 0.28); box(glass, 0.6, 1.0, 0.05, 0.55, 2.3, fz + 0.28);
+                for (const sx of [-1, 1]) {
+                    const x = sx * 5.2;
+                    box(white, 2.2, 1.9, 0.18, x, 2.2, fz + 0.08); box(glass, 1.8, 1.5, 0.1, x, 2.2, fz + 0.16);
+                    box(M('#2f7a68', 0.8), 0.5, 1.9, 0.08, x - 1.35, 2.2, fz + 0.2); box(M('#2f7a68', 0.8), 0.5, 1.9, 0.08, x + 1.35, 2.2, fz + 0.2);
+                    box(M('#5b3b26', 0.9), 2.0, 0.35, 0.45, x, 1.1, fz + 0.45);
+                    for (let i = 0; i < 6; i++) ball(M(['#ff6fa5', '#fbbf24', '#f87171'][i % 3], 0.8), 0.14, x - 0.8 + i * 0.32, 1.4, fz + 0.45);
                 }
+                // porch swing
+                box(M('#7a5232', 0.7), 1.9, 0.12, 0.7, -3.2, 1.2, fz + 1.4); box(M('#7a5232', 0.7), 1.9, 0.7, 0.1, -3.2, 1.6, fz + 1.05);
+                for (const dx of [-0.9, 0.9]) cyl(M('#8b8f98', 0.4, { metalness: 0.7 }), 0.025, 0.025, 2.2, -3.2 + dx, 2.3, fz + 1.4, K.group, 6);
+                // steps, brick path, flower beds, mailbox
+                box(M('#cdbd9d', 0.9), 3.0, 0.2, 0.9, 0, 0.1, fz + 3.3);
+                for (let i = 0; i < 6; i++) box(M(i % 2 ? '#b5651d' : '#a35a1a', 0.9), 2.0, 0.03, 0.95, 0, 0.04, fz + 4.2 + i * 0.95);
+                for (const sx of [-1, 1]) {
+                    box(M('#4a2f1f', 1), 4.0, 0.3, 1.3, sx * 4.2, 0.15, fz + 4.6);
+                    for (let i = 0; i < 9; i++) ball(M(['#ff6fa5', '#fbbf24', '#f87171', '#fff'][i % 4], 0.8), 0.17, sx * 4.2 - 1.6 + i * 0.4, 0.5, fz + 4.6);
+                }
+                box(M('#6b4a35', 0.9), 0.12, 1.1, 0.12, 2.3, 0.55, K.HALF - 0.6); box(M('#2a6f97', 0.6), 0.45, 0.35, 0.7, 2.3, 1.2, K.HALF - 0.6);
+                this.palm(K, -6.8, 5.2); this.palm(K, 7.0, 3.6); this.neem(K, -7.4, 0.6, 0.8);
+                solid(0, zc, w + 0.5, d + 0.5, 0.4);
+                fence('picket', 0, 3.4, { body: M('#ffffff', 0.7) });
+                return { doorLX: 0, doorLZ: fz + 4.2, gateX: 0, sign: { x: 3.5, y: 1.4, z: K.HALF + 0.12, ry: 0 } };
+            },
 
-                // Interaction markers.
-                const bedMarker = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 28), new THREE.MeshBasicMaterial({ color: '#22c55e' }));
-                bedMarker.rotation.x = -Math.PI / 2;
-                bedMarker.position.set(this.interiorBed.x - this.interiorCenter.x, 0.16, this.interiorBed.z - this.interiorCenter.z);
-                room.add(bedMarker);
-                this.bedMarker = bedMarker;
-                const exitMarker = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 28), new THREE.MeshBasicMaterial({ color: '#fbbf24' }));
-                exitMarker.rotation.x = -Math.PI / 2;
-                exitMarker.position.set(0, 0.15, 8.1);
-                room.add(exitMarker);
-                this.exitMarker = exitMarker;
+            buildVillaExterior(K) {
+                const { M, box, cyl, ball, solid, glow, plane, fence, pillar } = K;
+                plane('#d6cfbf', 18.6, 18.6);
+                const zc = -4.4, d = 7.4, fz = zc + d / 2;
+                const white = M('#f4f6f8', 0.6), blue = M('#62b6e8', 0.6), dark = M('#27323f', 0.5), glassM = M('#7fcdf5', 0.1, { emissive: '#2a7fb0', emissiveIntensity: 0.55, metalness: 0.3 }), wood = M('#a9794f', 0.7);
+                // main wing
+                box(white, 11, 4.8, d, -2.3, 2.4, zc); box(dark, 11.7, 0.3, d + 0.6, -2.3, 4.95, zc); box(blue, 3.2, 4.8, 0.14, -6.4, 2.4, fz + 0.06);
+                box(glassM, 6.6, 3.2, 0.12, -1.4, 2.6, fz + 0.06); box(dark, 6.8, 0.14, 0.2, -1.4, 4.28, fz + 0.1); box(dark, 6.8, 0.14, 0.2, -1.4, 0.98, fz + 0.1);
+                for (let i = 0; i < 4; i++) box(dark, 0.1, 3.2, 0.2, -4.4 + i * 2.2, 2.6, fz + 0.1);
+                box(new THREE.MeshStandardMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.35, roughness: 0.1 }), 11.6, 0.95, 0.06, -2.3, 5.55, fz + 0.4);
+                // glass tower wing
+                box(white, 5.2, 8.6, d, 6.4, 4.3, zc); box(glassM, 4.2, 2.2, 0.12, 6.4, 2.3, fz + 0.06); box(glassM, 4.2, 2.2, 0.12, 6.4, 5.4, fz + 0.06); box(glassM, 4.2, 1.6, 0.12, 6.4, 7.7, fz + 0.06);
+                for (const y of [0.9, 4.0, 6.7, 8.7]) box(dark, 5.4, 0.2, d + 0.3, 6.4, y, zc);
+                box(dark, 3.0, 0.2, 1.8, 5.4, 3.3, fz + 0.9); box(glass2(M), 4.4, 0.9, 0.05, 6.4, 9.3, fz + 0.2);
+                box(M('#e6eef5', 0.5), 1.4, 2.5, 0.16, 5.4, 1.35, fz + 0.12);
+                // wooden deck + pool
+                box(wood, 17, 0.2, 3.4, 0, 0.1, 1.2);
+                box(M('#e8f2f7', 0.6), 7.8, 0.14, 4.4, -4.2, 0.07, 6.0); box(glow('#3fc7e8', 0.7), 7.2, 0.06, 3.8, -4.2, 0.13, 6.0);
+                for (const z of [5.4, 5.9]) { cyl(M('#c9ced6', 0.3, { metalness: 0.8 }), 0.04, 0.04, 0.9, -0.55, 0.55, z, K.group, 6); }
+                for (const x of [-6.5, -4.3]) { box(white, 0.8, 0.12, 2.0, x, 0.45, 2.0); box(white, 0.8, 0.12, 0.7, x, 0.75, 0.9).rotation.x = -0.6; }
+                cyl(M('#c9ced6', 0.4), 0.05, 0.05, 2.6, -1.7, 1.3, 2.3, K.group, 6); const umb = cyl(M('#e11d48', 0.9), 0.1, 1.6, 0.5, -1.7, 2.7, 2.3, K.group, 12);
+                // boat on a trailer
+                const boat = new THREE.Group(); boat.position.set(8.0, 0.2, 5.0); K.group.add(boat);
+                box(white, 1.9, 0.8, 4.4, 0, 0.85, 0, boat); box(blue, 1.95, 0.18, 4.45, 0, 0.7, 0, boat); box(white, 1.3, 0.9, 1.5, 0, 1.7, 0.4, boat); box(glassM, 1.2, 0.5, 0.05, 0, 1.8, 1.16, boat);
+                const bow = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.2, 4), white); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.85, 2.7); bow.scale.set(1, 1, 0.8); boat.add(bow);
+                for (const x of [-1.05, 1.05]) { const w = cyl(M('#1c1c20', 0.8), 0.34, 0.34, 0.2, x, 0.34, -0.6, boat, 12); w.rotation.z = Math.PI / 2; }
+                box(M('#444', 0.6), 0.1, 0.1, 2.4, 0, 0.3, 3.3, boat);
+                solid(8.0, 5.0, 2.1, 4.6, 0.1);
+                // anchor + palm + lamps
+                box(M('#2a2f36', 0.5, { metalness: 0.6 }), 0.14, 1.6, 0.14, 8.2, 0.8, 1.8); box(M('#2a2f36', 0.5, { metalness: 0.6 }), 0.9, 0.12, 0.12, 8.2, 1.5, 1.8);
+                this.palm(K, -8.5, 0.0);
+                solid(-2.3, zc, 11.4, d + 0.6, 0.4); solid(6.4, zc, 5.6, d + 0.4, 0.4);
+                const wm = { body: M('#f4f6f8', 0.7), cap: M('#62b6e8', 0.6) };
+                fence('brick', 5.4, 3.4, wm);
+                pillar(3.2, K.HALF, 1.5, white, M('#62b6e8', 0.6), '#9fe8ff'); pillar(7.6, K.HALF, 1.5, white, M('#62b6e8', 0.6), '#9fe8ff');
+                return { doorLX: 5.4, doorLZ: fz + 1.4, gateX: 5.4, sign: { x: 2.0, y: 1.45, z: K.HALF + 0.22, ry: 0 } };
+                function glass2(M) { return M('#7fcdf5', 0.1, { emissive: '#2a7fb0', emissiveIntensity: 0.4 }); }
+            },
 
-                const ceilingLight = new THREE.PointLight('#ffe2bb', 1.25, 33, 1.6);
-                ceilingLight.position.set(0, 6.25, 0);
-                room.add(ceilingLight);
-                room.position.set(this.interiorCenter.x, 0, this.interiorCenter.z);
-                room.visible = false;
-                scene.add(room);
-                this.interiorGroup = room;
-                this.interiorWallMaterial = mats.wall;
-                this.interiorFloorMaterial = mats.floor;
+            buildEstateExterior(K) {
+                const { M, box, cyl, ball, solid, glow, plane, fence, pillar } = K;
+                plane('#2d2a36', 18.6, 18.6); plane('#3d3a49', 4.4, 11, 0.03, -3.6, 4.0);
+                const zc = -4.4, d = 8.4, fz = zc + d / 2;
+                const stone = M('#2a2433', 0.8), gold = M('#c9a24a', 0.3, { metalness: 0.8 }), purple = M('#c084fc', 0.5), glassM = M('#9ad7ff', 0.1, { emissive: '#3b82f6', emissiveIntensity: 0.6, metalness: 0.3 }), dark = M('#14121a', 0.5);
+                // ground floor + garage
+                box(stone, 12, 3.7, d, 0, 1.85, zc); box(gold, 12.2, 0.14, d + 0.2, 0, 3.75, zc);
+                box(M('#6b7280', 0.5, { metalness: 0.4 }), 4.4, 3.0, 0.12, -3.6, 1.55, fz + 0.06);
+                for (let i = 0; i < 6; i++) box(M('#4b5563', 0.5), 4.4, 0.06, 0.16, -3.6, 0.6 + i * 0.45, fz + 0.1);
+                // cantilevered middle floor with glass
+                box(purple, 13.4, 3.4, 9.6, 0, 5.45, zc + 0.8); box(glassM, 11.0, 2.2, 0.12, 0, 5.4, zc + 5.65);
+                for (let i = 0; i < 6; i++) box(gold, 0.08, 2.4, 0.16, -5.0 + i * 2.0, 5.4, zc + 5.7);
+                box(gold, 13.6, 0.14, 9.8, 0, 7.2, zc + 0.8);
+                // top floor, roof slab and helipad
+                box(glassM, 9.2, 3.0, 7.0, 1.0, 8.7, zc - 0.6); box(dark, 10.0, 0.28, 7.8, 1.0, 10.35, zc - 0.6);
+                const padTex = this.canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#2a2a30'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fbbf24'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 6.3); g.stroke(); g.fillStyle = '#fbbf24'; g.font = 'bold 70px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', 64, 68); });
+                const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: padTex })); pad.rotation.x = -Math.PI / 2; pad.position.set(1.8, 10.52, zc - 0.6); K.group.add(pad);
+                // terrace in front of the top floor: glass rail, mini pool, planters
+                box(new THREE.MeshStandardMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.35, roughness: 0.1 }), 13.2, 1.0, 0.06, 0, 7.75, zc + 5.55);
+                box(M('#e8f2f7', 0.6), 4.2, 0.14, 2.2, -3.6, 7.3, zc + 3.6); box(glow('#3fc7e8', 0.7), 3.8, 0.06, 1.8, -3.6, 7.37, zc + 3.6);
+                for (const x of [4.2, 5.8]) { box(M('#3d3a49', 0.8), 1.0, 0.6, 1.0, x, 7.5, zc + 4.5); ball(M('#2f8a3c', 1), 0.7, x, 8.2, zc + 4.5); }
+                // entrance, canopy, steps, uplights
+                box(gold, 1.9, 2.8, 0.2, 3.2, 1.5, fz + 0.1); box(glassM, 1.5, 2.5, 0.12, 3.2, 1.4, fz + 0.2); box(gold, 3.0, 0.16, 1.5, 3.2, 3.3, fz + 0.8);
+                box(M('#e8e4dc', 0.5), 3.0, 0.25, 1.1, 3.2, 0.12, fz + 0.9);
+                for (let i = 0; i < 9; i++) box(glow('#ffd28a', 1.2), 0.3, 0.12, 0.12, -5.2 + i * 1.3, 0.1, fz + 0.12);
+                // sports car on the driveway
+                const car = new THREE.Group(); car.position.set(-3.6, 0, 4.6); K.group.add(car);
+                box(M('#e11d48', 0.25, { metalness: 0.6 }), 1.9, 0.5, 4.2, 0, 0.62, 0, car); box(M('#e11d48', 0.25, { metalness: 0.6 }), 1.7, 0.18, 1.4, 0, 0.95, 1.3, car);
+                box(M('#1a2030', 0.1, { metalness: 0.6 }), 1.5, 0.5, 1.9, 0, 1.0, -0.2, car);
+                for (const [x, z] of [[-0.95, 1.3], [0.95, 1.3], [-0.95, -1.3], [0.95, -1.3]]) { const w = cyl(M('#111', 0.8), 0.38, 0.38, 0.28, x, 0.38, z, car, 14); w.rotation.z = Math.PI / 2; }
+                for (const x of [-0.6, 0.6]) box(glow('#fff7d6', 1.6), 0.4, 0.14, 0.06, x, 0.7, 2.12, car);
+                solid(-3.6, 4.6, 2.2, 4.6, 0.1);
+                this.palm(K, 7.5, 4.4); this.palm(K, -8.0, 7.8);
+                solid(0, zc + 0.8, 13.4, 9.6, 0.4);
+                // tall stone wall, gold-capped pillars and an open iron gate
+                const wm = { body: M('#33303d', 0.85), cap: gold };
+                fence('wall', 3.2, 4.2, wm);
+                pillar(0.9, K.HALF, 2.6, M('#3d3a49', 0.8), gold, '#ffe0a0'); pillar(5.5, K.HALF, 2.6, M('#3d3a49', 0.8), gold, '#ffe0a0');
+                for (const [gx, s] of [[1.5, 1], [4.9, -1]]) {
+                    const leaf = new THREE.Group(); leaf.position.set(gx, 0, K.HALF - 0.3); leaf.rotation.y = s * 1.25; K.group.add(leaf);
+                    for (let i = 0; i < 6; i++) box(dark, 0.06, 2.0, 0.06, s * 0.15 + s * i * 0.28, 1.3, 0, leaf);
+                    box(gold, 1.7, 0.08, 0.08, s * 0.85, 2.2, 0, leaf); box(gold, 1.7, 0.08, 0.08, s * 0.85, 0.5, 0, leaf);
+                }
+                return { doorLX: 3.2, doorLZ: fz + 2.8, gateX: 3.2, sign: { x: 1.2, y: 1.6, z: K.HALF + 0.35, ry: 0 } };
+            },
+
+            /* ================= house placement ================= */
+            buildHouse(scene, buildings, property, x, z) {
+                // The lot is the open 18.6 m square in the block (centre = tower slot + 2 m).
+                const L = { x: x + 2, z: z + 2 };
+                const group = new THREE.Group();
+                group.position.set(L.x, 0.245, L.z);
+                scene.add(group);
+                const K = this.extKit(group, L, buildings);
+                const fn = { starter: 'buildStarterExterior', bungalow: 'buildBungalowExterior', villa: 'buildVillaExterior', estate: 'buildEstateExterior' }[property.style] || 'buildStarterExterior';
+                const info = this[fn](K, property);
+
+                const signMat = new THREE.MeshStandardMaterial({ map: this.makeSignTexture(property, this.owned.has(property.id)), roughness: 0.7, side: THREE.DoubleSide });
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.0), signMat);
+                sign.position.set(info.sign.x, info.sign.y, info.sign.z); sign.rotation.y = info.sign.ry || 0;
+                group.add(sign);
+
+                const markerMat = new THREE.MeshBasicMaterial({ color: this.owned.has(property.id) ? '#22c55e' : '#fbbf24' });
+                const marker = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.085, 8, 28), markerMat);
+                marker.rotation.x = -Math.PI / 2;
+                marker.position.set(L.x + info.doorLX, 0.27, L.z + info.doorLZ);
+                scene.add(marker);
+
+                const house = { ...property, x: L.x, z: L.z, doorX: L.x + info.doorLX, doorZ: L.z + info.doorLZ, group, marker, sign, signMat };
+                this.houses.push(house);
+                return house;
+            },
+
+            refreshHouse(house) {
+                if (!house) return;
+                const owned = this.owned.has(house.id);
+                house.marker.material.color.set(owned ? '#22c55e' : '#fbbf24');
+                house.signMat.map = this.makeSignTexture(house, owned);
+                house.signMat.needsUpdate = true;
+            },
+
+            makeSignTexture(property, owned) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 160;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = owned ? '#064e3b' : '#25113e';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = owned ? '#6ee7b7' : property.color;
+                ctx.lineWidth = 12;
+                ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 54px sans-serif';
+                ctx.fillText(owned ? 'OWNED' : 'FOR SALE', 256, 68);
+                ctx.font = 'bold 25px sans-serif';
+                ctx.fillStyle = owned ? '#a7f3d0' : '#fde68a';
+                ctx.fillText(property.name.toUpperCase(), 256, 116);
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.needsUpdate = true;
+                return texture;
+            },
+
+            /* ================= entering, leaving, sleeping ================= */
+            camPose(extra) {
+                // Where the orbit camera wants to be for the current yaw/pitch/distance.
+                const G = Game, base = G.cameraDistance, horiz = Math.cos(G.cameraPitch) * base;
+                const v = new THREE.Vector3(G.player.pos.x - Math.sin(G.cameraYaw) * horiz, G.player.pos.y + Math.max(1.2, Math.sin(G.cameraPitch) * base + 1.8), G.player.pos.z - Math.cos(G.cameraYaw) * horiz);
+                if (extra) this.clampCamera(v);
+                return v;
+            },
+            clampCamera(v) {
+                const b = this.interiorBounds, c = this.interiorCenter;
+                v.x = Math.max(c.x - b.hx - 0.3, Math.min(c.x + b.hx + 0.3, v.x));
+                v.z = Math.max(c.z - b.hz - 0.3, Math.min(c.z + b.hz + 0.3, v.z));
+                v.y = Math.max(1.0, Math.min(v.y, b.h - 0.8));
+                return v;
+            },
+            snapCamera(inside) {
+                const p = this.camPose(inside);
+                World.camera.position.copy(p);
+                World.camera.lookAt(Game.player.pos.x, Game.player.pos.y + 1.65, Game.player.pos.z);
+            },
+
+            blocked(x, z, radius) {
+                const c = this.interiorCenter, b = this.interiorBounds;
+                if (x - radius < c.x - b.hx || x + radius > c.x + b.hx || z - radius < c.z - b.hz || z + radius > c.z + b.hz) return true;
+                for (const o of this.interiorColliders) {
+                    if (x + radius > o.minX && x - radius < o.maxX && z + radius > o.minZ && z - radius < o.maxZ) return true;
+                }
+                return false;
             },
 
             enter(house) {
                 if (!house || !this.owned.has(house.id) || this.insideHome) return false;
+                const I = this.interiors[house.id];
+                if (!I) { UI.showSubtitle('PROPERTY MANAGER', 'The interior is not ready yet.', 2200); return false; }
                 const P = Game.player;
                 this.returnPosition = { x: P.pos.x, y: P.pos.y, z: P.pos.z, rotY: P.rotY };
                 this.previousCamera = { distance: Game.cameraDistance, pitch: Game.cameraPitch, yaw: Game.cameraYaw };
+                this.cur = I;
                 this.currentHomeId = house.id;
                 this.insideHome = true;
-                this.interiorGroup.visible = true;
-                this.interiorWallMaterial.color.set(house.color);
-                P.pos.set(this.interiorCenter.x, 0, this.interiorCenter.z + 6.5);
+                this.interiorGroup = I.group;
+                this.interiorBed = I.bed || { x: I.cx, z: I.cz };
+                this.interiorDoor = I.door;
+                this.interiorCenter = { x: I.cx, z: I.cz };
+                this.interiorBounds = { hx: I.hx, hz: I.hz, h: I.H };
+                this.interiorColliders = I.colliders;
+                this.interiorSpots = I.spots;
+                I.group.visible = true;
+                P.pos.set(I.cx + I.spawn.x, 0, I.cz + I.spawn.z);
                 P.velY = 0;
                 P.onGround = true;
                 P.rotY = Math.PI;
                 Game.cameraYaw = Math.PI;
-                Game.cameraPitch = 0.22;
-                Game.cameraDistance = 10.5;
+                Game.cameraPitch = 0.3;
+                Game.cameraDistance = I.camDist;
                 World.playerMesh.position.copy(P.pos);
                 World.playerMesh.rotation.y = P.rotY;
-                UI.showSubtitle('RAJU BHAI', `Welcome home to ${house.name}. Take a rest or head back outside.`, 3600);
+                this.snapCamera(true);
+                UI.showSubtitle('RAJU BHAI', `Welcome home to ${house.name}. Look for the cyan rings — each room has something to do.`, 3800);
                 return true;
+            },
+
+            leaveInterior() {
+                if (this.interiorGroup) this.interiorGroup.visible = false;
+                this.insideHome = false;
+                this.currentHomeId = null;
+                this.cur = null;
+                this.interiorColliders = [];
+                this.interiorSpots = [];
+                if (this.previousCamera) {
+                    Game.cameraDistance = this.previousCamera.distance;
+                    Game.cameraPitch = this.previousCamera.pitch;
+                    Game.cameraYaw = this.previousCamera.yaw;
+                }
+                this.previousCamera = null;
             },
 
             exitHome() {
                 if (!this.insideHome) return false;
                 const P = Game.player;
                 const back = this.returnPosition || { x: 0, y: 0, z: 12, rotY: Math.PI };
-                this.interiorGroup.visible = false;
-                this.insideHome = false;
-                this.currentHomeId = null;
+                this.leaveInterior();
                 P.pos.set(back.x, back.y || 0, back.z);
                 P.velY = 0;
                 P.onGround = true;
                 P.rotY = back.rotY;
                 World.playerMesh.position.copy(P.pos);
                 World.playerMesh.rotation.y = P.rotY;
-                if (this.previousCamera) {
-                    Game.cameraDistance = this.previousCamera.distance;
-                    Game.cameraPitch = this.previousCamera.pitch;
-                    Game.cameraYaw = this.previousCamera.yaw;
-                }
                 this.returnPosition = null;
-                this.previousCamera = null;
+                this.snapCamera(false);
                 UI.showSubtitle('RAJU BHAI', 'Back out on the streets of Naya Mumbai.', 2200);
                 return true;
             },
@@ -3656,18 +4303,7 @@ const Terrain = {
                 if (!id || !this.owned.has(id)) return false;
                 const house = this.houses.find(h => h.id === id);
                 if (!house) return false;
-                if (this.insideHome) {
-                    this.interiorGroup.visible = false;
-                    this.insideHome = false;
-                    this.currentHomeId = null;
-                    if (this.previousCamera) {
-                        Game.cameraDistance = this.previousCamera.distance;
-                        Game.cameraPitch = this.previousCamera.pitch;
-                        Game.cameraYaw = this.previousCamera.yaw;
-                    }
-                    this.previousCamera = null;
-                    this.returnPosition = null;
-                }
+                if (this.insideHome) { this.leaveInterior(); this.returnPosition = null; }
                 Game.player.pos.set(house.doorX, 0, house.doorZ + 2.4);
                 Game.player.velY = 0;
                 Game.player.rotY = Math.PI;
@@ -3675,6 +4311,7 @@ const Terrain = {
                 World.playerMesh.position.copy(Game.player.pos);
                 World.playerMesh.rotation.y = Game.player.rotY;
                 World.playerMesh.visible = true;
+                this.snapCamera(false);
                 return true;
             },
 
@@ -3686,105 +4323,29 @@ const Terrain = {
                 return ok;
             },
 
-            makeSignTexture(property, owned) {
-                const canvas = document.createElement('canvas');
-                canvas.width = 512;
-                canvas.height = 160;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = owned ? '#064e3b' : '#25113e';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.strokeStyle = owned ? '#6ee7b7' : property.color;
-                ctx.lineWidth = 12;
-                ctx.strokeRect(7, 7, canvas.width - 14, canvas.height - 14);
-                ctx.fillStyle = '#ffffff';
-                ctx.textAlign = 'center';
-                ctx.font = 'bold 54px sans-serif';
-                ctx.fillText(owned ? 'OWNED' : 'FOR SALE', 256, 68);
-                ctx.font = 'bold 25px sans-serif';
-                ctx.fillStyle = owned ? '#a7f3d0' : '#fde68a';
-                ctx.fillText(property.name.toUpperCase(), 256, 116);
-                const texture = new THREE.CanvasTexture(canvas);
-                texture.needsUpdate = true;
-                return texture;
+            /* ================= interaction ================= */
+            nearSpot(maxD = 2.4) {
+                if (!this.insideHome) return null;
+                const P = Game.player;
+                let best = null, bd = maxD;
+                for (const s of this.interiorSpots) { const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z); if (d < bd) { bd = d; best = s; } }
+                return best;
             },
-
-            buildHouse(scene, buildings, property, x, z) {
-                const group = new THREE.Group();
-                const width = 12.5;
-                const depth = 11.5;
-                const wallMat = new THREE.MeshStandardMaterial({ color: property.color, roughness: 0.88 });
-                const trimMat = new THREE.MeshStandardMaterial({ color: '#f8e8ce', roughness: 0.76 });
-                const roofMat = new THREE.MeshStandardMaterial({ color: '#4b3542', roughness: 0.9 });
-                const glassMat = new THREE.MeshStandardMaterial({ color: '#74d9ef', emissive: '#164c66', emissiveIntensity: 0.22, roughness: 0.25, metalness: 0.12 });
-                const doorMat = new THREE.MeshStandardMaterial({ color: '#54352e', roughness: 0.82 });
-                const box = (w, h, d, mat, px, py, pz) => {
-                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-                    mesh.position.set(px, py, pz);
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
-                    group.add(mesh);
-                    return mesh;
-                };
-
-                // Main two-storey home, flat terrace roof and raised parapet.
-                box(width, 6.3, depth, wallMat, 0, 3.15, 0);
-                box(width + 0.65, 0.45, depth + 0.65, roofMat, 0, 6.38, 0);
-                box(width + 0.25, 0.55, 0.35, trimMat, 0, 6.83, -depth / 2 + 0.18);
-                box(width + 0.25, 0.55, 0.35, trimMat, 0, 6.83, depth / 2 - 0.18);
-                box(0.35, 0.55, depth, trimMat, -width / 2 + 0.18, 6.83, 0);
-                box(0.35, 0.55, depth, trimMat, width / 2 - 0.18, 6.83, 0);
-
-                // Front windows, frames and a central entrance.
-                for (const wx of [-3.6, 3.6]) {
-                    box(2.0, 1.55, 0.18, trimMat, wx, 1.95, depth / 2 + 0.08);
-                    box(1.68, 1.24, 0.1, glassMat, wx, 1.95, depth / 2 + 0.19);
-                    box(2.0, 1.45, 0.18, trimMat, wx, 4.78, depth / 2 + 0.08);
-                    box(1.68, 1.15, 0.1, glassMat, wx, 4.78, depth / 2 + 0.19);
-                }
-                box(1.55, 2.45, 0.22, trimMat, 0, 1.25, depth / 2 + 0.1);
-                box(1.18, 2.15, 0.12, doorMat, 0, 1.2, depth / 2 + 0.23);
-                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 }));
-                knob.position.set(0.38, 1.2, depth / 2 + 0.32);
-                group.add(knob);
-
-                // Porch, front steps, balcony awning and a rooftop water tank.
-                box(4.5, 0.24, 2.2, roofMat, 0, 0.24, depth / 2 + 1.25);
-                box(4.8, 0.18, 1.0, trimMat, 0, 0.35, depth / 2 + 2.65);
-                box(5.4, 0.18, 0.45, trimMat, 0, 3.35, depth / 2 + 0.42);
-                const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 12), new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.55 }));
-                tank.position.set(-3.8, 7.35, -2.9);
-                tank.castShadow = true;
-                group.add(tank);
-
-                // Property sign beside the front door.
-                const signMat = new THREE.MeshStandardMaterial({ map: this.makeSignTexture(property, this.owned.has(property.id)), roughness: 0.7, side: THREE.DoubleSide });
-                const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 1.15), signMat);
-                sign.position.set(3.35, 2.9, depth / 2 + 0.27);
-                group.add(sign);
-
-                group.position.set(x, 0.12, z);
-                scene.add(group);
-
-                // Glowing marker outside the entrance; green once purchased, amber while for sale.
-                const markerMat = new THREE.MeshBasicMaterial({ color: this.owned.has(property.id) ? '#22c55e' : '#fbbf24' });
-                const marker = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.085, 8, 28), markerMat);
-                marker.rotation.x = -Math.PI / 2;
-                marker.position.set(x, 0.22, z + depth / 2 + 1.65);
-                scene.add(marker);
-
-                // Keep the house solid for both walking and vehicles.
-                buildings.push({ minX: x - width / 2 - 0.55, maxX: x + width / 2 + 0.55, minZ: z - depth / 2 - 0.55, maxZ: z + depth / 2 + 0.55 });
-                const house = { ...property, x, z, doorX: x, doorZ: z + depth / 2 + 1.65, group, marker, sign, signMat };
-                this.houses.push(house);
-                return house;
+            useSpot(s) {
+                if (s.cd > 0) { UI.showSubtitle('YOUR HOME', `${s.label} — give it ${Math.ceil(s.cd)}s before doing that again.`, 2200); return true; }
+                const msg = s.fn();
+                s.cd = 25;
+                UI.showSubtitle('YOUR HOME', msg, 3400);
+                return true;
             },
-
-            refreshHouse(house) {
-                if (!house) return;
-                const owned = this.owned.has(house.id);
-                house.marker.material.color.set(owned ? '#22c55e' : '#fbbf24');
-                house.signMat.map = this.makeSignTexture(house, owned);
-                house.signMat.needsUpdate = true;
+            promptHtml() {
+                const P = Game.player, sp = this.nearSpot();
+                if (sp) return `PRESS <span class="text-cyan-300">[F]</span> TO ${sp.label.toUpperCase()}${sp.cd > 0 ? ` · ${Math.ceil(sp.cd)}s` : ''}`;
+                const bed = Math.hypot(P.pos.x - this.interiorBed.x, P.pos.z - this.interiorBed.z);
+                const door = Math.hypot(P.pos.x - this.interiorDoor.x, P.pos.z - this.interiorDoor.z);
+                if (bed < 2.9) return `PRESS <span class="text-emerald-300">[F]</span> TO SLEEP · RESTORE HEALTH & STAMINA`;
+                if (door < 3.4) return `PRESS <span class="text-amber-300">[F]</span> TO LEAVE YOUR HOME`;
+                return `WELCOME HOME · GREEN RING: SLEEP · YELLOW RING: EXIT · CYAN RINGS: ACTIVITIES`;
             },
 
             getNearby(maxDistance = 3.8) {
@@ -3801,11 +4362,13 @@ const Terrain = {
             pressF() {
                 const P = Game.player;
                 if (this.insideHome) {
+                    const sp = this.nearSpot();
+                    if (sp) return this.useSpot(sp);
                     const bedDistance = Math.hypot(P.pos.x - this.interiorBed.x, P.pos.z - this.interiorBed.z);
                     const doorDistance = Math.hypot(P.pos.x - this.interiorDoor.x, P.pos.z - this.interiorDoor.z);
                     if (bedDistance < 2.9) { this.sleep(); return true; }
                     if (doorDistance < 3.4) { this.exitHome(); return true; }
-                    UI.showSubtitle('YOUR HOME', 'Walk to the green ring by the bed to sleep, or the yellow ring by the front door to leave.', 3200);
+                    UI.showSubtitle('YOUR HOME', 'Green ring: sleep. Yellow ring: leave. Cyan rings: activities.', 3200);
                     return true;
                 }
                 const house = this.getNearby(4.2);
@@ -3827,7 +4390,7 @@ const Terrain = {
                     UI.showSubtitle('PROPERTY MANAGER', `You need ₹${(property.price - Game.cash).toLocaleString('en-IN')} more to buy ${property.name}.`, 3200);
                     return false;
                 }
-                Game.addCash(-property.price);
+                Game.addCash(-property.price, false);
                 this.owned.add(id);
                 if (!this.homeId) this.homeId = id; // First purchased house becomes the default home.
                 const house = this.houses.find(h => h.id === id);
@@ -3843,8 +4406,17 @@ const Terrain = {
                 return this.catalog.reduce((sum, p) => sum + (this.owned.has(p.id) ? p.rent : 0), 0);
             },
 
+            animate(dt) {
+                this.t += dt;
+                if (!this.insideHome || !this.cur) return;
+                for (const fn of this.cur.anim) fn(this.t, dt);
+                for (const s of this.interiorSpots) s.cd = Math.max(0, s.cd - dt);
+            },
+
             tick(dt) {
-                if (!Game.started || Game.paused || this.owned.size === 0) return;
+                if (!Game.started || Game.paused) return;
+                this.animate(dt);
+                if (this.owned.size === 0) return;
                 this.rentClock += dt * 2.5; // Keep pace with the in-game clock.
                 if (this.rentClock < this.rentInterval) return;
                 const cycles = Math.floor(this.rentClock / this.rentInterval);
@@ -3872,6 +4444,10 @@ const Terrain = {
             cash: 2500,
             health: 100,
             stamina: 100,
+            staminaRegenDelay: 0,
+            damageCooldown: 0,
+            waterExposure: 0,
+            waterDamageTimer: 0,
             wantedLevel: 0,
             wantedTimer: 0,
             currentMissionIdx: 0,
@@ -3882,6 +4458,7 @@ const Terrain = {
                 velY: 0,
                 rotY: Math.PI,
                 onGround: true,
+                fallStartY: 0,
                 inVehicle: null,
                 batSwingTimer: 0,
                 stuntAirborne: false
@@ -3976,6 +4553,47 @@ const Terrain = {
                 }
             },
 
+            takeDamage(amount, reason = 'You were hurt!') {
+                if (this.damageCooldown > 0 || amount <= 0) return false;
+                this.health = Math.max(0, this.health - amount);
+                this.damageCooldown = 0.65;
+                const healthBar = document.getElementById('hud-health-bar');
+                if (healthBar) healthBar.style.width = `${this.health}%`;
+                SoundEngine.playPunch();
+                if (reason) UI.showSubtitle('RAJU BHAI', reason, 1700);
+                if (this.health <= 0) this.respawnAfterKnockout();
+                return true;
+            },
+
+            respawnAfterKnockout() {
+                if (this.player.inVehicle) {
+                    this.player.inVehicle.speed = 0;
+                    this.player.inVehicle = null;
+                }
+                if (Properties.insideHome) Properties.exitHome();
+                if (Properties.homeId && Properties.owned.has(Properties.homeId)) {
+                    Properties.spawnOutsideHome(Properties.homeId);
+                } else {
+                    this.player.pos.set(0, 0, 12);
+                    this.player.rotY = Math.PI;
+                    World.playerMesh.position.copy(this.player.pos);
+                    World.playerMesh.visible = true;
+                }
+                this.player.velY = 0;
+                this.player.onGround = true;
+                this.health = 55;
+                this.stamina = 60;
+                this.damageCooldown = 2.1; // Brief recovery protection after being knocked out.
+                this.staminaRegenDelay = 0;
+                this.waterExposure = 0;
+                this.waterDamageTimer = 0;
+                this.cameraYaw = this.player.rotY;
+                document.getElementById('hud-health-bar').style.width = `${this.health}%`;
+                document.getElementById('hud-stamina-bar').style.width = `${this.stamina}%`;
+                UI.showBanner('KNOCKED OUT!', 'YOU RECOVERED WITH 55 HEALTH');
+                UI.showSubtitle('RAJU BHAI', 'That was rough. Get some food or head home to recover.', 3200);
+            },
+
             setWantedLevel(stars) {
                 const prev = this.wantedLevel;
                 this.wantedLevel = Math.max(0, Math.min(5, stars));
@@ -4068,10 +4686,7 @@ const Terrain = {
             },
 
             collidesWithBuilding(x, z, radius = 1.1) {
-                if (Properties.insideHome) {
-                    const cx = Properties.interiorCenter.x, cz = Properties.interiorCenter.z;
-                    return x - radius < cx - 10.15 || x + radius > cx + 10.15 || z - radius < cz - 10.15 || z + radius > cz + 10.15;
-                }
+                if (Properties.insideHome) return Properties.blocked(x, z, radius);
                 if (Terrain.ready) {
                     if (Math.abs(x) > 2000 || Math.abs(z) > 2000) return true;
                     if (Terrain.cityDist(x, z) > 0 && Terrain.blocked(x, z, radius)) return true;
@@ -4087,6 +4702,7 @@ const Terrain = {
 
             update(dt) {
                 if (!this.started || this.paused) return;
+                this.damageCooldown = Math.max(0, this.damageCooldown - dt);
 
                 World.updateDayNight(dt);
                 Properties.tick(dt);
@@ -4096,14 +4712,29 @@ const Terrain = {
 
                 if (!this.player.inVehicle) {
                     /* -------- CAMERA-RELATIVE ON-FOOT MOVEMENT -------- */
-                    const sprinting = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) && this.stamina > 5;
                     const swimming = !Properties.insideHome && Terrain.inWater(this.player.pos.x, this.player.pos.z);
+                    const movementRequested = forwardInput !== 0 || turnInput !== 0;
+                    const sprintKey = this.keys['ShiftLeft'] || this.keys['ShiftRight'];
+                    const sprinting = sprintKey && movementRequested && this.stamina > 0.5 && !swimming;
                     const steep = Properties.insideHome ? 0 : Math.max(0, Terrain.slopeAt(this.player.pos.x, this.player.pos.z) - 0.7);
                     const moveSpeed = swimming ? 4.8 : (sprinting ? 14.5 : 8.5) / (1 + steep);
-                    if (sprinting && (forwardInput !== 0 || turnInput !== 0)) {
-                        this.stamina = Math.max(0, this.stamina - dt * 22);
+
+                    // Stamina now has clear, visible costs: sprinting drains it quickly,
+                    // walking uses a little, and swimming is tiring. Recovery starts
+                    // after a short rest instead of instantly cancelling the drain.
+                    if (movementRequested && swimming) {
+                        this.stamina = Math.max(0, this.stamina - dt * 7.5);
+                        this.staminaRegenDelay = 1.4;
+                    } else if (sprinting) {
+                        this.stamina = Math.max(0, this.stamina - dt * 8.5);
+                        this.staminaRegenDelay = 1.25;
+                    } else if (movementRequested && !Properties.insideHome) {
+                        this.stamina = Math.max(0, this.stamina - dt * 0.45);
+                        this.staminaRegenDelay = Math.max(this.staminaRegenDelay, 0.15);
+                    } else if (this.staminaRegenDelay > 0) {
+                        this.staminaRegenDelay = Math.max(0, this.staminaRegenDelay - dt);
                     } else {
-                        this.stamina = Math.min(100, this.stamina + dt * 14);
+                        this.stamina = Math.min(100, this.stamina + dt * 11.5);
                     }
 
                     if (this.isPointerLocked) {
@@ -4152,10 +4783,17 @@ const Terrain = {
                         }
                     }
 
+                    // Remember the last grounded height so big drops cause damage.
+                    if (this.player.onGround && this.player.velY === 0) {
+                        this.player.fallStartY = this.player.pos.y;
+                    }
+
                     // Jump
                     if (this.keys['Space'] && this.player.onGround) {
                         this.player.velY = 9.5;
                         this.player.onGround = false;
+                        this.stamina = Math.max(0, this.stamina - 7);
+                        this.staminaRegenDelay = 1.0;
                     }
 
                     // Gravity
@@ -4163,9 +4801,15 @@ const Terrain = {
                     this.player.pos.y += this.player.velY * dt;
                     const gY = Properties.insideHome ? 0 : Terrain.surfaceAt(this.player.pos.x, this.player.pos.z) - (swimming ? 0.8 + Math.sin(performance.now() / 350) * 0.06 : 0);
                     if (this.player.pos.y <= gY || (this.player.onGround && this.player.velY <= 0 && this.player.pos.y - gY < 0.6)) {
+                        const fallDistance = Math.max(0, (this.player.fallStartY ?? gY) - gY);
                         this.player.pos.y = gY;
                         this.player.velY = 0;
                         this.player.onGround = true;
+                        if (fallDistance > 6.5 && !swimming && !Properties.insideHome) {
+                            const fallDamage = Math.min(45, Math.round((fallDistance - 6.5) * 5));
+                            if (fallDamage > 0) this.takeDamage(fallDamage, `Hard landing! You lost ${fallDamage} health.`);
+                        }
+                        this.player.fallStartY = gY;
                     }
 
                     // Cricket Bat Swing Animation
@@ -4190,12 +4834,8 @@ const Terrain = {
                     }
                     const prompt = document.getElementById('interact-prompt');
                     if (Properties.insideHome) {
-                        const bedDistance = Math.hypot(this.player.pos.x - Properties.interiorBed.x, this.player.pos.z - Properties.interiorBed.z);
-                        const doorDistance = Math.hypot(this.player.pos.x - Properties.interiorDoor.x, this.player.pos.z - Properties.interiorDoor.z);
                         prompt.classList.remove('hidden');
-                        if (bedDistance < 2.9) prompt.innerHTML = `PRESS <span class="text-emerald-300">[F]</span> TO SLEEP · RESTORE HEALTH & STAMINA`;
-                        else if (doorDistance < 3.4) prompt.innerHTML = `PRESS <span class="text-amber-300">[F]</span> TO LEAVE YOUR HOME`;
-                        else prompt.innerHTML = `WELCOME HOME · GREEN RING: SLEEP · YELLOW RING: EXIT`;
+                        prompt.innerHTML = Properties.promptHtml();
                     } else if (nearHouse) {
                         prompt.classList.remove('hidden');
                         prompt.innerHTML = `PRESS <span class="text-amber-400">[F]</span> TO ${Properties.owned.has(nearHouse.id) ? 'ENTER YOUR HOME' : 'VIEW HOUSE FOR SALE'} · ${nearHouse.name.toUpperCase()}`;
@@ -4299,6 +4939,29 @@ const Terrain = {
                     }
                 }
 
+                // Staying in deep water too long causes drowning damage. Swimming
+                // stamina drains above; getting back onto land resets the timer.
+                const exposedToWater = !this.player.inVehicle && !Properties.insideHome && Terrain.inWater(this.player.pos.x, this.player.pos.z);
+                if (exposedToWater) {
+                    this.waterExposure += dt;
+                    if (this.waterExposure > 7) {
+                        this.waterDamageTimer -= dt;
+                        if (this.waterDamageTimer <= 0) {
+                            this.takeDamage(5, 'You are drowning! Swim back to shore.');
+                            this.waterDamageTimer = 1.25;
+                        }
+                    }
+                } else {
+                    this.waterExposure = 0;
+                    this.waterDamageTimer = 0;
+                }
+
+                // A passenger/driver can recover stamina while not sprinting.
+                if (this.player.inVehicle) {
+                    if (this.staminaRegenDelay > 0) this.staminaRegenDelay = Math.max(0, this.staminaRegenDelay - dt);
+                    else this.stamina = Math.min(100, this.stamina + dt * 8);
+                }
+
                 /* -------- POLICE AI PURSUIT -------- */
                 for (const cop of World.policeCars) {
                     if (cop === this.player.inVehicle) continue;
@@ -4318,8 +4981,9 @@ const Terrain = {
                             cop.mesh.position.y = Terrain.surfaceAt(cop.mesh.position.x, cop.mesh.position.z);
                         }
                     } else if (this.wantedLevel > 0 && dist <= 4.5) {
-                        // Cop ram damage
-                        this.health = Math.max(10, this.health - 6 * dt);
+                        // A close police ram deals a noticeable hit, with a brief
+                        // cooldown so one collision cannot drain the whole bar instantly.
+                        this.takeDamage(7, 'Mumbai Police rammed you! Get away from the patrol car.');
                     }
                 }
 
@@ -4380,7 +5044,9 @@ const Terrain = {
                 const targetCamZ = this.player.pos.z - Math.cos(this.cameraYaw) * horizDist;
                 const targetCamY = this.player.pos.y + vertHeight;
 
-                World.camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 1 - Math.pow(0.001, dt));
+                const camTarget = new THREE.Vector3(targetCamX, targetCamY, targetCamZ);
+                if (Properties.insideHome) Properties.clampCamera(camTarget);
+                World.camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
                 const camGround = Terrain.surfaceAt(World.camera.position.x, World.camera.position.z) + 1.1;
                 if (World.camera.position.y < camGround) World.camera.position.y = camGround;
                 World.camera.lookAt(this.player.pos.x, this.player.pos.y + 1.65, this.player.pos.z);
@@ -4736,7 +5402,7 @@ const Terrain = {
                             <span>Next rent payout</span><strong class="text-amber-200">${ownedCount ? `${next}s` : 'Buy a home to start earning'}</strong>
                         </div>
                         <div class="mt-2 h-1.5 rounded-full bg-black/30 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300" style="width:${ownedCount ? Math.min(100, (Properties.rentClock / Properties.rentInterval) * 100) : 0}%"></div></div>
-                        <div class="mt-2 text-[10px] text-white/55">Rent is deposited automatically every 3 in-game hours while you play. Enter an owned house with [F], use the green bed marker to sleep, and the yellow door marker to leave.</div>
+                        <div class="mt-2 text-[10px] text-white/55">Rent is deposited automatically every 3 in-game hours while you play. Enter an owned house with [F], use the green bed marker to sleep, the cyan rings for activities, and the yellow door marker to leave. Every home looks and plays differently.</div>
                     </div>
                     ${Properties.catalog.map(p => {
                         const owned = Properties.owned.has(p.id);
@@ -4752,6 +5418,7 @@ const Terrain = {
                                         </div>
                                         <div class="mt-1 text-[10px] font-bold tracking-widest text-pink-200">${p.area.toUpperCase()}</div>
                                         <p class="mt-2 text-[11px] leading-relaxed text-slate-300">${p.detail}</p>
+                                        <div class="mt-2 flex flex-wrap gap-1.5">${(p.perks || []).map(x => `<span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-white/85">${x}</span>`).join('')}</div>
                                     </div>
                                     <div class="text-right shrink-0">
                                         <div class="text-[9px] font-bold tracking-widest text-white/50">PURCHASE PRICE</div>
@@ -4935,6 +5602,8 @@ const Terrain = {
         function triggerAttack() {
             if (Game.player.inVehicle) return;
             Game.player.batSwingTimer = 0.35;
+            Game.stamina = Math.max(0, Game.stamina - 4);
+            Game.staminaRegenDelay = 0.9;
             SoundEngine.playPunch();
             NPCs.batHit();
 
