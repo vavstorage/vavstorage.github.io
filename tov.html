@@ -56,6 +56,10 @@ header{position:absolute;left:4vw;bottom:5vh;flex-direction:column-reverse;align
 #hero,#grid,#home .hint{transition:opacity .5s,transform .5s}
 #home:not(.awake) #hero,#home:not(.awake) #grid,#home:not(.awake) .hint{opacity:0;transform:translateY(3vh);pointer-events:none}
 #hn{color:#fff}#hs{color:#ffffffcc}#home .hint{color:#ffffffb3}
+.ph{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 2s}
+.ph.on{opacity:1}.ph.z{animation:pz 40s ease-out forwards}
+@keyframes pz{from{transform:scale(1)}to{transform:scale(1.1)}}
+#amb.photo .sc{display:none}
 #view{flex:1;display:flex;flex-direction:column;min-height:0;gap:2vh}
 .bar{display:flex;gap:1.4vh;flex-wrap:wrap;align-items:center}
 .btn{background:var(--card);border:.4vh solid transparent;border-radius:1.6vh;padding:1.4vh 2.4vh;font-size:2.6vh;font-weight:600}
@@ -74,7 +78,7 @@ canvas{background:#0008;border-radius:2vh;max-height:70vh;aspect-ratio:1;border:
 <body>
 <div id="root">
   <div id="home">
-    <div id="amb"><div class="sc s0"></div><div class="sc s1"></div><div class="sc s2"></div><div class="sc s3"></div></div>
+    <div id="amb"><div class="sc s0"></div><div class="sc s1"></div><div class="sc s2"></div><div class="sc s3"></div><div class="ph"></div><div class="ph"></div></div>
     <header><div id="date"></div><div id="time"></div></header>
     <div id="cap"><i style="background:#ea4335"></i><i style="background:#fbbc05"></i><i style="background:#34a853"></i><i style="background:#4285f4"></i><span id="capt"></span></div>
     <div id="hero"><div id="hn"></div><div id="hs"></div></div>
@@ -128,8 +132,20 @@ const wake=()=>{
 };
 addEventListener('mousemove',()=>{if(!cur)wake()});
 const T0=Date.now(),SC=['Dusk over the mountains','Calm ocean','Evergreen forest','Starry night'];
-const capUp=()=>{$('#capt').textContent=SC[Math.floor((Date.now()-T0)/12000)%4]};
+const capUp=()=>{$('#capt').textContent=window.__cap?'Photo by '+window.__cap:SC[Math.floor((Date.now()-T0)/12000)%4]};
 setInterval(capUp,1000);capUp();
+/* Chromecast wallpapers (dconnolly/chromecast-backgrounds). Works when this file is opened from disk; the hosted preview blocks outside requests, so it keeps the gradient scenes. */
+(async()=>{
+  const A=$('#amb'),L=[...A.querySelectorAll('.ph')];let list,k=0,bad=0;
+  try{const r=await fetch('https://raw.githubusercontent.com/dconnolly/chromecast-backgrounds/master/backgrounds.json');list=await r.json()}catch(e){return}
+  if(!Array.isArray(list)||!list.length)return;
+  const next=()=>new Promise(res=>{
+    const p=list[Math.random()*list.length|0],im=new Image();
+    im.onload=()=>{k^=1;const l=L[k],o=L[k^1];l.style.backgroundImage=`url('${p.url}')`;l.classList.remove('on','z');void l.offsetWidth;l.classList.add('on','z');o.classList.remove('on');A.classList.add('photo');window.__cap=p.author;capUp();res(true)};
+    im.onerror=()=>res(false);im.src=p.url;
+  });
+  for(;;){const ok=await next();if(!ok){if(++bad>10)return;continue}bad=0;await new Promise(r=>setTimeout(r,30000))}
+})();
 
 function pick(accept,cb){
   const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=true;
@@ -251,7 +267,63 @@ function live(v){
   });
   c.append(g,el('div','hint','Opens in a new tab · close the tab (Ctrl+W) to come back'));v.append(c);
 }
+function ytParse(s){
+  let u;try{u=new URL(s.trim())}catch(e){return null}
+  const v=u.searchParams.get('v')||(u.hostname==='youtu.be'?u.pathname.slice(1):''),l=u.searchParams.get('list');
+  return (v||l)?{v,l}:null;
+}
+function loadYT(ok,fail){
+  if(window.YT&&YT.Player)return ok();
+  window.onYouTubeIframeAPIReady=ok;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=fail;document.head.append(s);
+}
+function ytm(v){
+  let pl=null,iv=null;
+  const bar=el('div','bar'),inp=document.createElement('input'),msg=el('div','hint');
+  inp.type='text';inp.className='row';inp.dataset.f=1;inp.value=cfg.yt||'';
+  inp.placeholder='Paste a YouTube or YouTube Music link, then press Enter';
+  inp.style.cssText='flex:1;min-width:30vw;color:inherit;font-family:inherit';
+  const split=el('div','split'),stage=el('div'),holder=el('div'),side=el('div','center');
+  stage.style.cssText='flex:1.4;min-width:0;aspect-ratio:16/9;align-self:center;background:#000;border-radius:2vh;overflow:hidden';
+  holder.style.cssText='width:100%;height:100%';stage.append(holder);
+  side.style.cssText='flex:1;align-items:flex-start;text-align:left;justify-content:center';
+  const lbl=el('div','hint','Now playing'),ttl=el('div'),art=el('div','hint');
+  lbl.style.textAlign=art.style.textAlign='left';
+  ttl.style.cssText='font-size:5vh;font-weight:700;line-height:1.1';
+  const upd=()=>{if(!pl||!pl.getVideoData)return;const d=pl.getVideoData()||{};if(d.title){ttl.textContent=d.title;art.textContent=d.author||''}};
+  ctl={
+    toggle:()=>{if(pl&&pl.getPlayerState)pl.getPlayerState()===1?pl.pauseVideo():pl.playVideo()},
+    next:()=>{if(pl&&pl.nextVideo)pl.nextVideo()},
+    prev:()=>{if(pl&&pl.previousVideo)pl.previousVideo()},
+    seek:d=>{if(pl&&pl.seekTo)pl.seekTo(pl.getCurrentTime()+d,true)}
+  };
+  const start=()=>{
+    if(location.protocol==='file:'){msg.textContent='YouTube won’t play from a local file (error 153). Host this page, for example with GitHub Pages, or run a local server and open it from http://localhost.';return}
+    const q=ytParse(inp.value);
+    if(!q){msg.textContent='That doesn’t look like a YouTube link.';return}
+    cfg.yt=inp.value;save();msg.textContent='Loading…';
+    if(pl&&pl.destroy)pl.destroy();pl=null;
+    const d=document.createElement('div');d.id='ytp';holder.replaceChildren(d);
+    loadYT(()=>{
+      const pv={autoplay:1,playsinline:1,rel:0};
+      if(/^https?:$/.test(location.protocol))pv.origin=location.origin;
+      if(q.l){pv.list=q.l;if(!q.v)pv.listType='playlist'}
+      pl=new YT.Player('ytp',{width:'100%',height:'100%',videoId:q.v||undefined,playerVars:pv,events:{
+        onReady:()=>{msg.textContent='';upd()},onStateChange:upd,
+        onError:e=>{msg.textContent='YouTube couldn’t play this (error '+e.data+'). Try another link, and open this page from a web address rather than a local file.'}
+      }});
+    },()=>{msg.textContent='Couldn’t load YouTube. This needs an internet connection and the page hosted online, not the preview.'});
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+  bar.append(inp,btn(ic('play')+' Play',start));
+  const ctr=el('div','bar');
+  ctr.append(btn(ic('prev'),()=>ctl.prev()),btn(ic('play'),()=>ctl.toggle()),btn(ic('next'),()=>ctl.next()));
+  side.append(lbl,ttl,art,ctr,msg);split.append(stage,side);v.append(bar,split);
+  iv=setInterval(upd,1500);
+  cleanup=()=>{clearInterval(iv);if(pl&&pl.destroy)pl.destroy()};
+}
 const apps={
+  ytm:{n:'YouTube Music',i:'music',o:ytm},
   live:{n:'Live TV',i:'live',o:live},
   video:{n:'Videos',i:'film',o:media('video')},
   music:{n:'Music',i:'music',o:media('audio')},
@@ -268,6 +340,7 @@ const HOME=[
   {n:'ThreeNow',s:'Streaming from Three',c:'#ff6a00',m:'<b>three<br>now</b>',u:'https://www.threenow.co.nz/'},
   {n:'YouTube',s:'Opens youtube.com',c:'#ff0033',m:'<i>'+ic('playc')+'</i>',u:'https://www.youtube.com/'},
   {n:'Netflix',s:'Opens netflix.com',c:'#141414',m:'<b style="color:#e50914;font-size:6vh">N</b>',u:'https://www.netflix.com/'},
+  {n:'YouTube Music',s:'Play a YouTube or YouTube Music link and see the song',c:'#e11d48',i:'music',app:'ytm'},
   {n:'Videos',s:'Play video files from this computer',c:'#2563eb',i:'film',app:'video'},
   {n:'Music',s:'Play music files from this computer',c:'#db2777',i:'music',app:'music'},
   {n:'Photos',s:'Slideshow of your pictures',c:'#059669',i:'image',app:'photos'},
@@ -302,6 +375,7 @@ function nav(dir){
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
 }
 addEventListener('keydown',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT'&&!/^(Escape|ArrowUp|ArrowDown|Enter|GoBack|BrowserBack|BrowserHome)$/.test(e.key)&&!e.key.startsWith('Media'))return;
   if(!cur&&!$('#home').classList.contains('awake')){e.preventDefault();wake();return}
   if(e.key==='Escape'){e.preventDefault();if(cur)close();else{clearTimeout(wt);$('#home').classList.remove('awake');document.activeElement&&document.activeElement.blur()}return}
   wake();
