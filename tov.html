@@ -60,6 +60,11 @@ header{position:absolute;left:4vw;bottom:5vh;flex-direction:column-reverse;align
 .ph.on{opacity:1}.ph.z{animation:pz 40s ease-out forwards}
 @keyframes pz{from{transform:scale(1)}to{transform:scale(1.1)}}
 #amb.photo .sc{display:none}
+#ytw{position:absolute;z-index:5;display:none;background:#000;overflow:hidden;border-radius:1.6vh;box-shadow:0 1vh 4vh #0008}
+#ytw.app{display:block}
+#ytw.mini{display:block;right:4vw;bottom:10vh;width:32vh;height:18vh}
+#root:has(#home.awake:not([hidden])) #ytw.mini{bottom:auto;right:auto;left:4vw;top:3vh}
+#ytw iframe{width:100%;height:100%;border:0}
 #view{flex:1;display:flex;flex-direction:column;min-height:0;gap:2vh}
 .bar{display:flex;gap:1.4vh;flex-wrap:wrap;align-items:center}
 .btn{background:var(--card);border:.4vh solid transparent;border-radius:1.6vh;padding:1.4vh 2.4vh;font-size:2.6vh;font-weight:600}
@@ -108,6 +113,7 @@ game:`<path d='M6 12h4M8 10v4M15 13h.01M18 11h.01'/><rect x='2' y='6' width='20'
 sliders:`<path d='M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12'/><circle cx='16' cy='6' r='2'/><circle cx='8' cy='12' r='2'/><circle cx='18' cy='18' r='2'/>`,
 live:`<circle cx='12' cy='12' r='2'/><path d='M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5'/>`,
 play:`<path d='M6 4l14 8-14 8z'/>`,
+stop:`<rect x='6' y='6' width='12' height='12' rx='2'/>`,
 playc:`<circle cx='12' cy='12' r='9'/><path d='M10 8l6 4-6 4z'/>`,
 folder:`<path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>`,
 prev:`<path d='M19 5v14L9 12zM5 5v14'/>`,
@@ -132,7 +138,7 @@ const wake=()=>{
 };
 addEventListener('mousemove',()=>{if(!cur)wake()});
 const T0=Date.now(),SC=['Dusk over the mountains','Calm ocean','Evergreen forest','Starry night'];
-const capUp=()=>{$('#capt').textContent=window.__cap?'Photo by '+window.__cap:SC[Math.floor((Date.now()-T0)/12000)%4]};
+const capUp=()=>{$('#capt').textContent=window.__np?'♪ '+window.__np:window.__cap?'Photo by '+window.__cap:SC[Math.floor((Date.now()-T0)/12000)%4]};
 setInterval(capUp,1000);capUp();
 /* Chromecast wallpapers (dconnolly/chromecast-backgrounds). Works when this file is opened from disk; the hosted preview blocks outside requests, so it keeps the gradient scenes. */
 (async()=>{
@@ -277,50 +283,67 @@ function loadYT(ok,fail){
   window.onYouTubeIframeAPIReady=ok;
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=fail;document.head.append(s);
 }
+let YP=null,yhold=null,yui=null;
+const yctl={
+  toggle:()=>{if(YP&&YP.getPlayerState)YP.getPlayerState()===1?YP.pauseVideo():YP.playVideo()},
+  next:()=>{if(YP&&YP.nextVideo)YP.nextVideo()},
+  prev:()=>{if(YP&&YP.previousVideo)YP.previousVideo()},
+  seek:d=>{if(YP&&YP.seekTo)YP.seekTo(YP.getCurrentTime()+d,true)}
+};
+function yActive(){return !!(yhold&&yhold.childElementCount)}
+function yBox(){if(!yhold){yhold=el('div');yhold.id='ytw';$('#root').append(yhold)}return yhold}
+function yPlace(stage){
+  const b=yBox();
+  if(!yActive()){b.className='';b.style.cssText='';return}
+  if(!stage){b.className='mini';b.style.cssText='';return}
+  const rr=$('#root').getBoundingClientRect(),sr=stage.getBoundingClientRect(),s=cfg.fit||1;
+  b.className='app';
+  b.style.cssText=`left:${(sr.left-rr.left)/s}px;top:${(sr.top-rr.top)/s}px;width:${sr.width/s}px;height:${sr.height/s}px`;
+}
+function ypd(){
+  if(!YP||!YP.getVideoData)return;
+  const d=YP.getVideoData()||{};
+  if(d.title){window.__np=d.title+(d.author?' · '+d.author:'');if(yui)yui(d)}
+}
 function ytm(v){
-  let pl=null,iv=null;
+  let ro=null;
   const bar=el('div','bar'),inp=document.createElement('input'),msg=el('div','hint');
   inp.type='text';inp.className='row';inp.dataset.f=1;inp.value=cfg.yt||'';
   inp.placeholder='Paste a YouTube or YouTube Music link, then press Enter';
   inp.style.cssText='flex:1;min-width:30vw;color:inherit;font-family:inherit';
-  const split=el('div','split'),stage=el('div'),holder=el('div'),side=el('div','center');
+  const split=el('div','split'),stage=el('div'),side=el('div','center');
   stage.style.cssText='flex:1.4;min-width:0;aspect-ratio:16/9;align-self:center;background:#000;border-radius:2vh;overflow:hidden';
-  holder.style.cssText='width:100%;height:100%';stage.append(holder);
   side.style.cssText='flex:1;align-items:flex-start;text-align:left;justify-content:center';
   const lbl=el('div','hint','Now playing'),ttl=el('div'),art=el('div','hint');
   lbl.style.textAlign=art.style.textAlign='left';
   ttl.style.cssText='font-size:5vh;font-weight:700;line-height:1.1';
-  const upd=()=>{if(!pl||!pl.getVideoData)return;const d=pl.getVideoData()||{};if(d.title){ttl.textContent=d.title;art.textContent=d.author||''}};
-  ctl={
-    toggle:()=>{if(pl&&pl.getPlayerState)pl.getPlayerState()===1?pl.pauseVideo():pl.playVideo()},
-    next:()=>{if(pl&&pl.nextVideo)pl.nextVideo()},
-    prev:()=>{if(pl&&pl.previousVideo)pl.previousVideo()},
-    seek:d=>{if(pl&&pl.seekTo)pl.seekTo(pl.getCurrentTime()+d,true)}
-  };
+  yui=d=>{ttl.textContent=d.title;art.textContent=d.author||''};
   const start=()=>{
     if(location.protocol==='file:'){msg.textContent='YouTube won’t play from a local file (error 153). Host this page, for example with GitHub Pages, or run a local server and open it from http://localhost.';return}
     const q=ytParse(inp.value);
     if(!q){msg.textContent='That doesn’t look like a YouTube link.';return}
     cfg.yt=inp.value;save();msg.textContent='Loading…';
-    if(pl&&pl.destroy)pl.destroy();pl=null;
-    const d=document.createElement('div');d.id='ytp';holder.replaceChildren(d);
+    if(YP&&YP.destroy)YP.destroy();YP=null;
+    const d=document.createElement('div');d.id='ytp';yBox().replaceChildren(d);yPlace(stage);
     loadYT(()=>{
       const pv={autoplay:1,playsinline:1,rel:0};
       if(/^https?:$/.test(location.protocol))pv.origin=location.origin;
       if(q.l){pv.list=q.l;if(!q.v)pv.listType='playlist'}
-      pl=new YT.Player('ytp',{width:'100%',height:'100%',videoId:q.v||undefined,playerVars:pv,events:{
-        onReady:()=>{msg.textContent='';upd()},onStateChange:upd,
+      YP=new YT.Player('ytp',{width:'100%',height:'100%',videoId:q.v||undefined,playerVars:pv,events:{
+        onReady:()=>{msg.textContent='';ypd()},onStateChange:ypd,
         onError:e=>{msg.textContent='YouTube couldn’t play this (error '+e.data+'). Try another link, and open this page from a web address rather than a local file.'}
       }});
+      if(!window.__yiv)window.__yiv=setInterval(()=>{ypd();capUp()},1500);
     },()=>{msg.textContent='Couldn’t load YouTube. This needs an internet connection and the page hosted online, not the preview.'});
   };
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')start()});
   bar.append(inp,btn(ic('play')+' Play',start));
   const ctr=el('div','bar');
-  ctr.append(btn(ic('prev'),()=>ctl.prev()),btn(ic('play'),()=>ctl.toggle()),btn(ic('next'),()=>ctl.next()));
+  ctr.append(btn(ic('prev'),()=>yctl.prev()),btn(ic('play'),()=>yctl.toggle()),btn(ic('next'),()=>yctl.next()),btn(ic('stop')+' Stop',()=>{if(YP&&YP.destroy)YP.destroy();YP=null;yBox().replaceChildren();window.__np='';ttl.textContent=art.textContent=msg.textContent='';yPlace(null);capUp()}));
   side.append(lbl,ttl,art,ctr,msg);split.append(stage,side);v.append(bar,split);
-  iv=setInterval(upd,1500);
-  cleanup=()=>{clearInterval(iv);if(pl&&pl.destroy)pl.destroy()};
+  ro=new ResizeObserver(()=>yPlace(stage));ro.observe(stage);
+  if(yActive())ypd();
+  cleanup=()=>{ro.disconnect();yui=null};
 }
 const apps={
   ytm:{n:'YouTube Music',i:'music',o:ytm},
@@ -358,12 +381,12 @@ $('#grid').addEventListener('focusin',e=>{const t=e.target.closest('[data-f]');i
 function open(k){
   cur=k;$('#home').hidden=true;const v=$('#view');v.hidden=false;v.innerHTML='';
   const top=el('div','bar');top.append(btn(ic('back')+' Home',close),el('h1','',apps[k].n));v.append(top);
-  apps[k].o(v);const f=v.querySelectorAll('[data-f]')[1]||v.querySelector('[data-f]');f&&f.focus();
+  apps[k].o(v);if(k!=='ytm')yPlace(null);const f=v.querySelectorAll('[data-f]')[1]||v.querySelector('[data-f]');f&&f.focus();
 }
 function close(){
   if(cleanup)cleanup();cleanup=onKey=ctl=null;
   const k=cur;cur=null;$('#view').hidden=true;$('#home').hidden=false;
-  const t=$('#grid').querySelector('[data-app="'+k+'"]');(t||$('#grid').children[0]).focus();wake();
+  const t=$('#grid').querySelector('[data-app="'+k+'"]');(t||$('#grid').children[0]).focus();wake();yPlace(null);
 }
 function nav(dir){
   const scope=cur?$('#view'):$('#home'),list=[...scope.querySelectorAll('[data-f]')].filter(e=>e.offsetParent);
@@ -381,7 +404,7 @@ addEventListener('keydown',e=>{
   wake();
   const K=e.key,C=e.keyCode;
   const m=({MediaPlayPause:'t',MediaPlay:'t',MediaPause:'t',MediaTrackNext:'n',MediaTrackPrevious:'p',MediaFastForward:'f',MediaRewind:'r'})[K]||({415:'t',19:'t',10252:'t',417:'f',412:'r'})[C];
-  if(m&&ctl){e.preventDefault();m==='t'?ctl.toggle():m==='n'?ctl.next():m==='p'?ctl.prev():ctl.seek(m==='f'?10:-10);return}
+  const c=ctl||yctl;if(m&&c){e.preventDefault();m==='t'?c.toggle():m==='n'?c.next():m==='p'?c.prev():c.seek(m==='f'?10:-10);return}
   if(K==='GoBack'||K==='BrowserBack'||K==='XF86Back'||C===10009||C===461){e.preventDefault();if(!(onKey&&onKey({key:'Escape'}))&&cur)close();return}
   if((K==='BrowserHome'||K==='Home')&&cur){e.preventDefault();close();return}
   if(onKey&&onKey(e)){e.preventDefault();return}
